@@ -166,8 +166,13 @@
       height: 100dvh !important;
       transition: transform 0.2s ease !important;
     }
+    #videoStageWrapper.fs-stretch-mode #ytPlayerMount iframe {
+      transform: scaleX(1.22) !important;
+      transform-origin: center center !important;
+    }
     #videoStageWrapper.fs-fill-mode #ytPlayerMount iframe {
-      transform: scale(1.24) !important;
+      transform: scale(1.16) !important;
+      transform-origin: center 65% !important;
     }
     #videoStageWrapper.css-fullscreen #playerControlBar {
       position: fixed !important;
@@ -266,6 +271,12 @@
       #playerOverlay:not(.hidden) #exitCssFsBtn {
         display: flex !important;
       }
+    }
+
+    .fs-pill-active {
+      background: #22c55e !important;
+      color: #0f0f0f !important;
+      border-color: #22c55e !important;
     }
   </style>
 </head>
@@ -925,7 +936,7 @@
         height: '100%',
         videoId,
         playerVars: {
-          autoplay: 1, playsinline: 1, controls: 1, fs: 0, rel: 0, modestbranding: 1, iv_load_policy: 3, hl: 'pt', cc_lang_pref: 'pt', cc_load_policy: state.captionsOn ? 1 : 0,
+          autoplay: 1, playsinline: 1, controls: 0, fs: 0, rel: 0, modestbranding: 1, iv_load_policy: 3, hl: 'pt', cc_lang_pref: 'pt', cc_load_policy: state.captionsOn ? 1 : 0,
           origin: location.protocol.startsWith('http') ? location.origin : undefined
         },
         events: {
@@ -1016,11 +1027,7 @@
       ['ccTopBtn', 'ccFsBtn', 'ccBarBtn'].forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
-        el.classList.toggle('bg-[#22c55e]', on);
-        el.classList.toggle('text-[#0f0f0f]', on);
-        el.classList.toggle('border-[#22c55e]', on);
-        el.classList.toggle('text-white', !on && id !== 'ccBarBtn');
-        el.classList.toggle('text-neutral-200', !on && id === 'ccBarBtn');
+        el.classList.toggle('fs-pill-active', on);
       });
     }
     function applyCaptionsToPlayer() {
@@ -1040,6 +1047,15 @@
       sSet('dt_captions_on', state.captionsOn ? '1' : '0');
       updateCaptionsUI();
       applyCaptionsToPlayer();
+      const w = document.getElementById('videoStageWrapper');
+      if (state.captionsOn && w && w.classList.contains('fs-fill-mode')) {
+        w.classList.remove('fs-fill-mode');
+        w.classList.add('fs-stretch-mode');
+        const fBtn = document.getElementById('fsFillBtn');
+        if (fBtn) { fBtn.textContent = 'Esticado'; fBtn.classList.add('fs-pill-active'); }
+        toast('Legenda ativada — modo Esticado (sem cortar)');
+        return;
+      }
       toast(state.captionsOn ? 'Legenda ativada (se disponível no vídeo)' : 'Legenda desativada');
     }
 
@@ -1904,7 +1920,9 @@
     function exitFullscreenSafe() {
       const w = document.getElementById('videoStageWrapper');
       const s = document.getElementById('videoStage');
-      if (w) w.classList.remove('css-fullscreen', 'fs-ctrl-hidden');
+      if (w) w.classList.remove('css-fullscreen', 'fs-ctrl-hidden', 'fs-fill-mode', 'fs-stretch-mode');
+      const fBtn = document.getElementById('fsFillBtn');
+      if (fBtn) { fBtn.textContent = 'Ajustar'; fBtn.classList.remove('fs-pill-active'); }
       if (s) s.classList.remove('css-fullscreen');
       const fs = document.fullscreenElement || document.webkitFullscreenElement;
       if (fs) {
@@ -1926,14 +1944,15 @@
         exitFullscreenSafe();
         return;
       }
-      // Usa fullscreen CSS ponta a ponta como padrão, com todos os controles visíveis ao entrar
-      w.classList.add('css-fullscreen', 'fs-fill-mode');
+      // Entra em tela cheia com controles visíveis; se a legenda estiver ligada, usa Ajustar para não cortar a legenda
+      w.classList.add('css-fullscreen');
       w.classList.remove('fs-ctrl-hidden');
+      w.classList.remove('fs-fill-mode');
+      w.classList.add('fs-stretch-mode');
       const fBtn = document.getElementById('fsFillBtn');
       if (fBtn) {
-        fBtn.textContent = 'Preenchido';
-        fBtn.classList.add('bg-[#22c55e]', 'text-[#0f0f0f]');
-        fBtn.classList.remove('text-white');
+        fBtn.textContent = 'Esticado';
+        fBtn.classList.add('fs-pill-active');
       }
       const cBtn = document.getElementById('fsToggleCtrlBtn');
       if (cBtn) cBtn.textContent = 'Ocultar';
@@ -2124,14 +2143,21 @@
       const w = document.getElementById('videoStageWrapper');
       const btn = document.getElementById('fsFillBtn');
       if (!w) return;
-      const fill = w.classList.toggle('fs-fill-mode');
-      if (btn) {
-        btn.textContent = fill ? 'Preenchido' : 'Ajustar';
-        btn.classList.toggle('bg-[#22c55e]', fill);
-        btn.classList.toggle('text-[#0f0f0f]', fill);
-        btn.classList.toggle('text-white', !fill);
+      const isStretch = w.classList.contains('fs-stretch-mode');
+      const isFill = w.classList.contains('fs-fill-mode');
+      w.classList.remove('fs-stretch-mode', 'fs-fill-mode');
+      if (!isStretch && !isFill) {
+        w.classList.add('fs-stretch-mode');
+        if (btn) { btn.textContent = 'Esticado'; btn.classList.add('fs-pill-active'); }
+        toast('Esticado ponta a ponta (sem cortar nada)');
+      } else if (isStretch) {
+        w.classList.add('fs-fill-mode');
+        if (btn) { btn.textContent = 'Preenchido'; btn.classList.add('fs-pill-active'); }
+        toast(state.captionsOn ? 'Zoom (legenda pode cortar)' : 'Zoom preenchido');
+      } else {
+        if (btn) { btn.textContent = 'Ajustar'; btn.classList.remove('fs-pill-active'); }
+        toast('Proporção original');
       }
-      toast(fill ? 'Tela cheia ponta a ponta' : 'Vídeo inteiro sem cortes');
     }
     function toggleFsControls() {
       const w = document.getElementById('videoStageWrapper');
