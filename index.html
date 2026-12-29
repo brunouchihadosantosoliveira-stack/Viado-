@@ -1,0 +1,2388 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f0f0f" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="application-name" content="DomaTube" />
+  <meta name="apple-mobile-web-app-title" content="DomaTube" />
+  <link rel="manifest" href='data:application/manifest+json,{"name":"DomaTube","short_name":"DomaTube","display":"standalone","orientation":"portrait","background_color":"#0f0f0f","theme_color":"#0f0f0f","start_url":"."}' />
+  <title>DomaTube</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="https://www.youtube.com/iframe_api" async></script>
+  <style>
+    :root {
+      --bg: #0f0f0f;
+      --surface: #181818;
+      --elevated: #272727;
+      --accent: #22c55e;
+      --accent-dark: #16a34a;
+      --text: #f1f1f1;
+      --muted: #aaaaaa;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      background: var(--bg);
+      overflow-y: auto;
+      overflow-x: clip;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif;
+      overflow: visible;
+      touch-action: pan-y;
+    }
+    .scroll-x-touch {
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y;
+    }
+    .scroll-y-touch {
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      min-height: 0;
+    }
+
+    body, button, nav, header, article { user-select: none; -webkit-user-select: none; }
+    input, textarea { user-select: text; -webkit-user-select: text; }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .safe-top { padding-top: env(safe-area-inset-top, 0px); }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+    .music-header-tint {
+      background: linear-gradient(180deg, rgba(22, 101, 52, 0.55) 0%, rgba(15, 15, 15, 1) 100%);
+    }
+
+    .native-tap { transition: transform 0.12s ease, opacity 0.12s ease; }
+    .native-tap:active { transform: scale(0.98); opacity: 0.9; }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .animate-slide-up { animation: slideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .skeleton {
+      background: linear-gradient(90deg, #1a1a1a 25%, #2a2a2a 50%, #1a1a1a 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.2s linear infinite;
+    }
+
+    input[type="range"].dt-seek {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 3px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.25);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].dt-seek::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 9999px;
+      background: #22c55e;
+      cursor: pointer;
+    }
+    input[type="range"].dt-seek::-moz-range-thumb {
+      width: 13px;
+      height: 13px;
+      border: 0;
+      border-radius: 9999px;
+      background: #22c55e;
+      cursor: pointer;
+    }
+
+    .option-chip.active {
+      background: #22c55e;
+      color: #0f0f0f;
+      border-color: #22c55e;
+    }
+
+    .sub-avatar-ring.active {
+      box-shadow: 0 0 0 2.5px #22c55e;
+    }
+
+    #videoStage.css-fullscreen,
+    #videoStageWrapper.css-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 95 !important;
+      width: 100vw !important;
+      height: 100dvh !important;
+      max-width: 100vw !important;
+      max-height: 100dvh !important;
+      background: #000 !important;
+      overflow: hidden !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    #videoStageWrapper.css-fullscreen #playerTopBar {
+      display: none !important;
+    }
+    #videoStageWrapper.css-fullscreen #videoStage {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100dvh !important;
+      aspect-ratio: auto !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    #videoStageWrapper.css-fullscreen #ytPlayerMount,
+    #videoStageWrapper.css-fullscreen #ytPlayerMount iframe {
+      width: 100vw !important;
+      height: 100dvh !important;
+      transition: transform 0.2s ease !important;
+    }
+    #videoStageWrapper.fs-fill-mode #ytPlayerMount iframe {
+      transform: scale(1.24) !important;
+    }
+    #videoStageWrapper.css-fullscreen #playerControlBar {
+      position: fixed !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      width: 100vw !important;
+      background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.78) 45%, rgba(0,0,0,0.92) 100%) !important;
+      border: 0 !important;
+      padding: 12px max(16px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)) !important;
+      z-index: 35 !important;
+      transition: opacity 0.2s ease, transform 0.2s ease !important;
+    }
+    #videoStageWrapper.fs-ctrl-hidden #playerControlBar {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transform: translateY(100%) !important;
+    }
+    #videoStageWrapper.fs-ctrl-hidden #exitCssFsBtn {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    #videoStageWrapper #exitCssFsBtn {
+      transition: opacity 0.2s ease !important;
+    }
+    #fsTapToShow {
+      display: none;
+    }
+    #videoStageWrapper.css-fullscreen.fs-ctrl-hidden #fsTapToShow {
+      display: block !important;
+    }
+    #exitCssFsBtn { display: none; }
+    #videoStageWrapper.css-fullscreen #fsLeftGesture,
+    #videoStageWrapper.css-fullscreen #fsRightGesture { display: block; }
+    #videoStageWrapper.css-fullscreen #exitCssFsBtn,
+    #videoStage.css-fullscreen #exitCssFsBtn { display: flex; }
+
+    .app-bottom-nav {
+      background: rgba(15, 15, 15, 0.98);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    details > summary { list-style: none; }
+    details > summary::-webkit-details-marker { display: none; }
+
+    /* Toggle Switch Fila automática */
+    .dt-switch {
+      width: 38px; height: 22px; border-radius: 9999px;
+      background: #3f3f3f; position: relative; transition: background 0.2s;
+    }
+    .dt-switch.on { background: #22c55e; }
+    .dt-switch::after {
+      content: ''; position: absolute; top: 3px; left: 3px;
+      width: 16px; height: 16px; border-radius: 9999px;
+      background: #fff; transition: transform 0.2s;
+    }
+    .dt-switch.on::after { transform: translateX(16px); }
+
+    /* Quando girar o celular de lado (mesmo sem apertar Tela Cheia), o vídeo ocupa tudo e a barra de controles fica visível embaixo */
+    @media (orientation: landscape) and (max-height: 540px) {
+      #playerOverlay:not(.hidden) #videoStageWrapper {
+        position: fixed !important;
+        inset: 0 !important;
+        z-index: 95 !important;
+        width: 100vw !important;
+        height: 100dvh !important;
+        overflow: hidden !important;
+        background: #000 !important;
+      }
+      #playerOverlay:not(.hidden) #playerTopBar {
+        display: none !important;
+      }
+      #playerOverlay:not(.hidden) #videoStage {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100vw !important;
+        height: 100dvh !important;
+        aspect-ratio: auto !important;
+      }
+      #playerOverlay:not(.hidden) #ytPlayerMount,
+      #playerOverlay:not(.hidden) #ytPlayerMount iframe {
+        width: 100vw !important;
+        height: 100dvh !important;
+      }
+      #playerOverlay:not(.hidden) #playerControlBar {
+        position: fixed !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        width: 100vw !important;
+        background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.78) 45%, rgba(0,0,0,0.92) 100%) !important;
+        border: 0 !important;
+        padding: 12px max(16px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)) !important;
+        z-index: 35 !important;
+      }
+      #playerOverlay:not(.hidden) #exitCssFsBtn {
+        display: flex !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-[#0f0f0f] text-[#f1f1f1] w-full">
+
+  <!-- TOPO -->
+  <header id="appHeader" class="sticky top-0 z-30 bg-[#0f0f0f] safe-top w-full transition-colors">
+    <div class="flex items-center justify-between px-3.5 h-[52px] w-full">
+      <button onclick="switchTab('home')" class="flex items-center gap-1.5 active:opacity-80">
+        <span class="text-[20px] font-extrabold tracking-tight leading-none text-[#22c55e]">DomaTube</span>
+        <span class="w-5 h-4 rounded bg-[#22c55e] flex items-center justify-center">
+          <svg class="w-3 h-3 text-[#0f0f0f] ml-[1px]" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        </span>
+      </button>
+
+      <div class="flex items-center gap-1.5">
+        <button onclick="refreshCurrentFeed()" aria-label="Atualizar" class="w-9 h-9 rounded-full flex items-center justify-center hover:bg-white/10 active:scale-90 transition">
+          <svg class="w-[20px] h-[20px] text-white" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+        </button>
+        <button onclick="toggleSearchBar()" aria-label="Pesquisar" class="w-9 h-9 rounded-full flex items-center justify-center hover:bg-white/10 active:scale-90 transition">
+          <svg class="w-[22px] h-[22px] text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+          </svg>
+        </button>
+        <button onclick="openSettingsOrAccount()" id="headerAvatarBtn" aria-label="Conta" class="w-8 h-8 rounded-full bg-[#272727] overflow-hidden flex items-center justify-center text-white text-xs font-bold active:scale-90 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Barra de Busca -->
+    <div id="searchBarContainer" class="hidden px-3 pb-2.5 w-full">
+      <form onsubmit="handleSearch(event)" class="flex items-center gap-2 bg-[#222] rounded-full px-3.5 py-2 border border-white/10 focus-within:border-[#22c55e]">
+        <svg class="w-4 h-4 text-neutral-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+        <input id="searchInput" type="search" enterkeyhint="search" placeholder="Pesquisar no DomaTube" class="bg-transparent text-sm text-white placeholder-neutral-400 outline-none w-full" />
+        <button type="button" onclick="clearSearch()" id="clearSearchBtn" class="hidden text-neutral-400 p-0.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+        <button type="button" onclick="startVoiceSearch()" id="voiceSearchBtn" aria-label="Busca por voz" class="p-1.5 rounded-full text-neutral-300 hover:bg-white/10 active:scale-90 shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4m-4 0h8"/></svg>
+        </button>
+        <button type="submit" class="px-3 py-1 rounded-full bg-[#22c55e] text-[#0f0f0f] text-xs font-bold shrink-0">Ir</button>
+      </form>
+      <div id="searchHistoryWrap" class="hidden mt-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-x-touch"></div>
+    </div>
+
+    <!-- Chips de Categoria (Início & Música) -->
+    <div id="chipsBar" class="scroll-x-touch flex items-center gap-5 px-4 pb-0 overflow-x-auto no-scrollbar border-b border-white/[0.06]"></div>
+  </header>
+
+  <!-- CONTEÚDO -->
+  <main class="w-full pb-28" style="overflow-x: clip;">
+
+    <!-- BANNER DE CONEXÃO (se não estiver logado) -->
+    <div id="connectCard" class="hidden py-16 px-6 text-center">
+      <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-[#1a1a1a] flex items-center justify-center text-[#22c55e]">
+        <svg class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+        </svg>
+      </div>
+      <h2 class="text-base font-bold text-white mb-1">Que tal conectar sua conta?</h2>
+      <p class="text-xs text-neutral-400 max-w-xs mx-auto mb-5 leading-relaxed">Entre com o Google para carregar suas inscrições, playlists e vídeos curtidos.</p>
+      <div class="flex flex-col items-center gap-2.5 max-w-[210px] mx-auto">
+        <button onclick="signInGoogle(false)" class="w-full py-2.5 rounded-lg bg-[#22c55e] text-[#0f0f0f] text-xs font-extrabold uppercase tracking-wide active:scale-95 transition">Conectar</button>
+        <button onclick="openQuickSearchFromNav()" class="w-full py-2.5 rounded-lg bg-[#272727] text-white text-xs font-bold uppercase tracking-wide active:scale-95 transition">Pesquisa rápida</button>
+      </div>
+    </div>
+
+    <!-- BARRA DE CANAIS (aba Inscrições, estilo bolinhas no topo) -->
+    <section id="subsAvatarStrip" class="hidden px-3 pt-3 pb-2 border-b border-white/[0.06]">
+      <div class="flex items-start gap-3">
+        <div id="subsAvatarsRow" class="scroll-x-touch flex-1 flex items-start gap-3 overflow-x-auto no-scrollbar pb-1"></div>
+        <button onclick="openAllSubsModal()" class="shrink-0 mt-3 text-xs font-bold text-[#22c55e] px-2 py-1 active:opacity-70">Tudo</button>
+      </div>
+    </section>
+
+    <!-- ABA BIBLIOTECA -->
+    <section id="libraryPanel" class="hidden w-full pb-6">
+      <div class="px-4 pt-3 pb-3 border-b border-white/[0.06]">
+        <h3 class="text-sm font-semibold text-neutral-300 mb-2.5">Vídeos recentes</h3>
+        <div id="libRecentRow" class="scroll-x-touch flex gap-2.5 overflow-x-auto no-scrollbar"></div>
+      </div>
+
+      <div class="py-1 border-b border-white/[0.06]">
+        <button onclick="openLibraryList('history')" class="w-full flex items-center gap-4 px-4 py-3.5 text-sm text-white active:bg-white/5 transition">
+          <svg class="w-5 h-5 text-neutral-300" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span class="flex-1 text-left font-medium">Histórico</span>
+          <svg class="w-4 h-4 text-neutral-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+        <button onclick="openLibraryList('saved')" class="w-full flex items-center gap-4 px-4 py-3.5 text-sm text-white active:bg-white/5 transition">
+          <svg class="w-5 h-5 text-neutral-300" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+          <span class="flex-1 text-left font-medium">Assistir depois</span>
+          <svg class="w-4 h-4 text-neutral-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+        <button onclick="openLibraryList('likes')" class="w-full flex items-center gap-4 px-4 py-3.5 text-sm text-white active:bg-white/5 transition">
+          <svg class="w-5 h-5 text-neutral-300" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5"/></svg>
+          <span class="flex-1 text-left font-medium">Vídeos curtidos</span>
+          <svg class="w-4 h-4 text-neutral-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+
+      <!-- Aviso de sessão expirada discreto -->
+      <div id="sessionExpiredBanner" class="hidden mx-4 mt-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-2">
+        <p class="text-[11px] text-amber-200 leading-snug">Toque em <strong>Reconectar</strong> para atualizar sua conta.</p>
+        <button onclick="signInGoogle(false)" class="shrink-0 px-3 py-1.5 rounded-full bg-amber-400 text-[#0f0f0f] text-[11px] font-bold">Reconectar</button>
+      </div>
+
+      <div class="px-4 pt-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-semibold text-neutral-300">Listas de reprodução</h3>
+          <button onclick="openSettingsModal()" class="text-xs font-semibold text-[#22c55e]">Configurações</button>
+        </div>
+        <div id="libPlaylistsList" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- VISUALIZAÇÃO DE LISTA DE REPRODUÇÃO (estilo GreenTuber) -->
+    <section id="playlistView" class="hidden w-full">
+      <div class="px-4 pt-3 pb-4 border-b border-white/[0.06]">
+        <div class="flex items-center gap-2 mb-3">
+          <button onclick="closePlaylistView()" class="w-8 h-8 rounded-full bg-[#242424] flex items-center justify-center text-white active:scale-90">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <span class="text-sm font-semibold text-neutral-300">Lista de reprodução</span>
+        </div>
+
+        <h2 id="plViewTitle" class="text-[20px] font-bold text-white leading-tight"></h2>
+        <div class="flex items-center gap-2 mt-2">
+          <div id="plViewAvatar" class="w-6 h-6 rounded-full bg-[#272727] overflow-hidden flex items-center justify-center text-[10px] font-bold text-[#22c55e]">D</div>
+          <span id="plViewOwner" class="text-xs text-neutral-300"></span>
+          <span class="text-xs text-neutral-500">•</span>
+          <span id="plViewCount" class="text-xs text-neutral-400"></span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 mt-4">
+          <button onclick="playPlaylistAll(false)" class="py-2.5 rounded-full bg-[#22c55e] text-[#0f0f0f] text-xs font-extrabold flex items-center justify-center gap-1.5 active:scale-95 transition">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            Reproduzir tudo
+          </button>
+          <button onclick="playPlaylistAll(true)" class="py-2.5 rounded-full bg-[#272727] text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4l16 16m0-16L4 20"/></svg>
+            Embaralhar
+          </button>
+        </div>
+      </div>
+
+      <div id="plViewItems" class="divide-y divide-white/[0.04] pb-6"></div>
+    </section>
+
+    <!-- ABA MÚSICA (com cabeçalho verde degradê) -->
+    <section id="musicSectionsWrap" class="hidden w-full pb-4">
+      <div class="px-4 pt-3 pb-2">
+        <h3 class="text-[16px] font-bold text-white mb-2.5">Vídeos de música em alta</h3>
+        <div id="musicHorizontalRow" class="scroll-x-touch flex gap-3 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+      <div class="px-4 pt-4 pb-1">
+        <h3 class="text-[16px] font-bold text-white">Lançamentos & Recomendações</h3>
+      </div>
+    </section>
+
+    <!-- SKELETON -->
+    <div id="loadingState" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-0 sm:gap-4 sm:px-3 pt-2">
+      <div class="mb-5 sm:mb-0">
+        <div class="w-full aspect-video skeleton"></div>
+        <div class="px-3 pt-3 flex gap-3">
+          <div class="w-9 h-9 rounded-full skeleton shrink-0"></div>
+          <div class="flex-1 space-y-2 py-0.5"><div class="h-3.5 rounded-full skeleton w-11/12"></div><div class="h-3 rounded-full skeleton w-2/3"></div></div>
+        </div>
+      </div>
+      <div class="mb-5 sm:mb-0">
+        <div class="w-full aspect-video skeleton"></div>
+        <div class="px-3 pt-3 flex gap-3">
+          <div class="w-9 h-9 rounded-full skeleton shrink-0"></div>
+          <div class="flex-1 space-y-2 py-0.5"><div class="h-3.5 rounded-full skeleton w-10/12"></div><div class="h-3 rounded-full skeleton w-1/2"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FEED PRINCIPAL -->
+    <div id="videoFeed" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-0 sm:gap-4 sm:px-3"></div>
+
+    <!-- BOTÃO CARREGAR MAIS -->
+    <div id="loadMoreWrap" class="hidden flex justify-center py-5">
+      <button id="loadMoreBtn" onclick="loadMoreVideos()" class="px-6 py-2.5 rounded-full bg-[#272727] text-white text-xs font-semibold active:scale-95 transition">
+        Carregar mais
+      </button>
+    </div>
+
+    <!-- VAZIO -->
+    <div id="emptyState" class="hidden py-14 px-6 text-center">
+      <p id="emptyStateText" class="text-sm text-neutral-400">Nenhum vídeo por aqui.</p>
+      <button id="emptyRetryBtn" onclick="refreshCurrentFeed()" class="hidden mt-4 px-5 py-2 rounded-full bg-[#22c55e] text-[#0f0f0f] text-xs font-bold">Tentar novamente</button>
+    </div>
+  </main>
+
+  <!-- MINI-PLAYER -->
+  <div id="miniPlayer" class="hidden fixed left-0 right-0 z-40" style="bottom: calc(56px + env(safe-area-inset-bottom, 0px));">
+    <div class="bg-[#1e1e1e] border-t border-white/10">
+      <div class="w-full h-[2px] bg-white/15">
+        <div id="miniProgressBar" class="h-full bg-[#22c55e]" style="width: 0%;"></div>
+      </div>
+      <div class="px-2.5 py-1.5 flex items-center gap-2.5">
+        <img id="miniThumb" src="" alt="" class="w-14 h-9 object-cover rounded shrink-0 cursor-pointer bg-black" onclick="expandPlayer()" />
+        <div class="flex-1 min-w-0 cursor-pointer" onclick="expandPlayer()">
+          <p id="miniTitle" class="text-xs font-semibold text-white truncate"></p>
+          <p id="miniChannel" class="text-[11px] text-neutral-400 truncate"></p>
+        </div>
+        <button onclick="togglePlayPause()" aria-label="Play ou Pause" class="w-9 h-9 rounded-full flex items-center justify-center text-white active:scale-90">
+          <svg id="miniPlayIcon" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+        </button>
+        <button onclick="closePlayerCompletely()" aria-label="Fechar" class="w-9 h-9 rounded-full flex items-center justify-center text-neutral-400 active:scale-90">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BARRA INFERIOR (5 abas: Início, Shorts, Música, Inscrições, Biblioteca) -->
+  <nav class="app-bottom-nav fixed bottom-0 left-0 right-0 z-40 safe-bottom w-full">
+    <div class="grid grid-cols-5 h-[56px] w-full items-center">
+      <button data-tab="home" onclick="switchTab('home')" class="nav-btn h-full flex flex-col items-center justify-center gap-[3px] text-[#22c55e]">
+        <svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="currentColor"><path d="M4 21V10.08l8-6.96 8 6.96V21h-6v-6h-4v6H4z"/></svg>
+        <span class="text-[10px] font-semibold leading-none">Início</span>
+      </button>
+
+      <button data-tab="shorts" onclick="switchTab('shorts')" class="nav-btn h-full flex flex-col items-center justify-center gap-[3px] text-neutral-400">
+        <svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+        <span class="text-[10px] font-medium leading-none">Shorts</span>
+      </button>
+
+      <button data-tab="music" onclick="switchTab('music')" class="nav-btn h-full flex flex-col items-center justify-center gap-[3px] text-neutral-400">
+        <svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/></svg>
+        <span class="text-[10px] font-medium leading-none">Música</span>
+      </button>
+
+      <button data-tab="subs" onclick="switchTab('subs')" class="nav-btn h-full flex flex-col items-center justify-center gap-[3px] text-neutral-400">
+        <svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M17 4H7v1h10V4zm3 3H4v1h16V7zm1 3H3v10h18V10zm-11 8v-5l4.5 2.5L10 18z"/></svg>
+        <span class="text-[10px] font-medium leading-none">Inscrições</span>
+      </button>
+
+      <button data-tab="library" onclick="switchTab('library')" class="nav-btn h-full flex flex-col items-center justify-center gap-[3px] text-neutral-400">
+        <svg class="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h10M4 18h10m6-4v6m3-3l-3 3-3-3"/></svg>
+        <span class="text-[10px] font-medium leading-none">Biblioteca</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- PLAYER ESTILO GREENTUBER -->
+  <div id="playerOverlay" class="hidden fixed inset-0 z-50 bg-[#0f0f0f] flex flex-col w-full" style="height: 100dvh; max-height: 100dvh;">
+    <div id="videoStageWrapper" class="relative w-full bg-black shrink-0 safe-top">
+      <!-- Barra superior discreta sobre o player -->
+      <div id="playerTopBar" class="flex items-center justify-between px-2 py-1 bg-black/95">
+        <button onclick="minimizePlayer()" aria-label="Minimizar" class="p-2 rounded-full text-white active:bg-white/10">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+        </button>
+        <div class="flex items-center gap-1">
+          <button onclick="toggleCaptions()" id="ccTopBtn" aria-label="Legendas" class="text-[11px] font-bold px-2.5 py-1 rounded bg-white/10 text-white active:scale-95">CC</button>
+          <button onclick="openPlayerOptions()" id="qualityBadge" class="text-[11px] font-bold px-2.5 py-1 rounded bg-white/10 text-white active:scale-95">Auto</button>
+          <button onclick="cycleSpeed()" id="speedBadge" class="text-[11px] font-bold px-2.5 py-1 rounded bg-white/10 text-white active:scale-95">1x</button>
+          <button onclick="closePlayerCompletely()" aria-label="Fechar" class="p-2 rounded-full text-neutral-300 active:bg-white/10">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="videoStage" class="relative w-full aspect-video bg-black overflow-hidden">
+        <div id="ytPlayerMount" class="w-full h-full"></div>
+        <div id="fsBrightnessOverlay" class="pointer-events-none absolute inset-0 bg-black z-10" style="opacity: 0;"></div>
+        <div id="fsLeftGesture" class="hidden absolute inset-y-0 left-0 w-[26%] z-[15]" style="touch-action: none;"></div>
+        <div id="fsRightGesture" class="hidden absolute inset-y-0 right-0 w-[26%] z-[15]" style="touch-action: none;"></div>
+        <div id="fsTapToShow" onclick="toggleFsControls()" class="absolute inset-x-0 top-0 bottom-0 z-[28]" style="background: transparent;"></div>
+        <div id="fsFeedbackPill" class="pointer-events-none hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 px-4 py-2 rounded-full bg-black/80 border border-white/15 text-white text-sm font-bold shadow-lg"></div>
+        <div id="exitCssFsBtn" class="absolute top-3 right-3 z-30 items-center gap-2">
+          <button onclick="toggleFsFill()" id="fsFillBtn" class="px-3 py-1.5 rounded-full bg-black/75 border border-white/20 text-white text-xs font-bold active:scale-95">Ajustar</button>
+          <button onclick="toggleFsControls()" id="fsToggleCtrlBtn" class="px-3 py-1.5 rounded-full bg-black/75 border border-white/20 text-white text-xs font-bold active:scale-95">Ocultar</button>
+          <button onclick="toggleCaptions()" id="ccFsBtn" class="px-3 py-1.5 rounded-full bg-black/75 border border-white/20 text-white text-xs font-bold active:scale-95">CC</button>
+          <button onclick="toggleFullscreenPlayer()" class="px-3 py-1.5 rounded-full bg-black/75 border border-white/20 text-white text-xs font-bold active:scale-95">Sair</button>
+        </div>
+      </div>
+
+      <!-- Barra de Progresso + Controles -->
+      <div id="playerControlBar" class="bg-[#121212] border-b border-white/[0.08] px-3 pt-2 pb-2 shrink-0">
+        <div class="flex items-center gap-2 mb-1.5">
+          <span id="currentTimeLabel" class="text-[11px] text-neutral-300 tabular-nums w-10">0:00</span>
+          <input id="seekBar" type="range" min="0" max="100" step="0.5" value="0" class="dt-seek flex-1" oninput="handleSeekInput(this.value)" onchange="handleSeekCommit(this.value)" />
+          <span id="durationTimeLabel" class="text-[11px] text-neutral-400 tabular-nums w-10 text-right">0:00</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-1.5">
+            <button onclick="playPrevInQueue()" aria-label="Anterior" class="p-1.5 rounded-full text-neutral-200 active:bg-white/10">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+            </button>
+            <button onclick="seekRelative(-10)" class="text-neutral-200 text-[11px] font-semibold px-1.5 py-1 rounded-full active:bg-white/10">-10s</button>
+            <button onclick="togglePlayPause()" class="w-9 h-9 rounded-full bg-[#22c55e] text-[#0f0f0f] flex items-center justify-center active:scale-90">
+              <svg id="mainPlayIcon" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            </button>
+            <button onclick="seekRelative(10)" class="text-neutral-200 text-[11px] font-semibold px-1.5 py-1 rounded-full active:bg-white/10">+10s</button>
+            <button onclick="playNextInQueue()" aria-label="Próximo" class="p-1.5 rounded-full text-neutral-200 active:bg-white/10">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+            </button>
+          </div>
+          <div class="flex items-center gap-1">
+            <button onclick="toggleCaptions()" id="ccBarBtn" aria-label="Legendas" class="px-2 py-1 rounded text-[11px] font-extrabold text-neutral-200 border border-white/20 active:bg-white/10">CC</button>
+            <button onclick="toggleMute()" class="p-2 rounded-full text-neutral-200 active:bg-white/10">
+              <svg id="muteIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+            </button>
+            <button onclick="toggleFullscreenPlayer()" class="p-2 rounded-full text-neutral-200 active:bg-white/10">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Infos + Botões estilo GreenTuber + Canal + Fila automática -->
+    <div class="flex-1 min-h-0 overflow-y-auto scroll-y-touch no-scrollbar w-full">
+      <div class="px-3.5 pt-3 pb-3">
+        <h1 id="playerTitle" class="text-[16px] font-bold text-white leading-snug"></h1>
+        <p id="playerMeta" class="text-xs text-[#aaaaaa] mt-1"></p>
+
+        <!-- Barra de Ícones -->
+        <div class="grid grid-cols-5 gap-1.5 mt-3.5 text-center">
+          <button onclick="toggleSaveCurrent()" class="flex flex-col items-center gap-1 py-1.5 rounded-xl active:bg-white/5">
+            <svg id="saveVideoIcon" class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+            <span id="saveVideoText" class="text-[10px] text-neutral-200">Salvar</span>
+          </button>
+
+          <button onclick="toggleRepeatMode()" class="flex flex-col items-center gap-1 py-1.5 rounded-xl active:bg-white/5">
+            <svg id="repeatIcon" class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 1l4 4-4 4"/><path stroke-linecap="round" stroke-linejoin="round" d="M3 11V9a4 4 0 014-4h14M7 23l-4-4 4-4"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 13v2a4 4 0 01-4 4H3"/></svg>
+            <span id="repeatText" class="text-[10px] text-neutral-200">Repetir</span>
+          </button>
+
+          <button onclick="openSleepTimerSheet()" class="flex flex-col items-center gap-1 py-1.5 rounded-xl active:bg-white/5">
+            <svg id="sleepIcon" class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+            <span id="sleepText" class="text-[10px] text-neutral-200">Sono</span>
+          </button>
+
+          <button onclick="shareCurrentVideo()" class="flex flex-col items-center gap-1 py-1.5 rounded-xl active:bg-white/5">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+            <span class="text-[10px] text-neutral-200">Enviar</span>
+          </button>
+
+          <button onclick="openPlayerOptions()" class="flex flex-col items-center gap-1 py-1.5 rounded-xl active:bg-white/5">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+            <span class="text-[10px] text-neutral-200">Qualidade</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Linha do Canal -->
+      <div class="px-3.5 py-2.5 border-y border-white/[0.06] flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="playerChannelAvatar" class="w-9 h-9 rounded-full bg-[#272727] overflow-hidden flex items-center justify-center text-xs font-bold text-[#22c55e] shrink-0"></div>
+          <span id="playerChannel" class="text-sm font-semibold text-white truncate"></span>
+        </div>
+        <button onclick="cycleSpeed()" class="shrink-0 text-xs font-bold text-[#22c55e] px-3 py-1.5 rounded-full bg-[#22c55e]/10">Velocidade</button>
+      </div>
+
+      <!-- Cabeçalho Fila automática -->
+      <div class="px-3.5 pt-3 pb-2 flex items-center justify-between">
+        <span class="text-xs font-bold text-neutral-300">Seleções por faixa</span>
+        <button onclick="toggleAutoplay()" class="flex items-center gap-2 text-xs text-neutral-300">
+          <span>Fila automática</span>
+          <span id="autoplaySwitch" class="dt-switch on"></span>
+        </button>
+      </div>
+
+      <div id="suggestedList" class="divide-y divide-white/[0.04] pb-12"></div>
+    </div>
+  </div>
+
+  <!-- SHEET: QUALIDADE -->
+  <div id="playerOptionsSheet" class="hidden fixed inset-0 z-[70] bg-black/70 backdrop-blur-sm flex items-end justify-center" onclick="if(event.target === this) closePlayerOptions()">
+    <div class="w-full max-w-xl bg-[#212121] border-t border-white/10 rounded-t-3xl p-5 safe-bottom animate-slide-up">
+      <div class="w-9 h-1 bg-white/25 rounded-full mx-auto mb-4"></div>
+      <h2 class="text-base font-bold text-white mb-3">Qualidade do Vídeo</h2>
+      <div id="qualityOptionsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
+        <button data-q="default" onclick="setVideoQuality('default', 'Auto')" class="option-chip px-3 py-2.5 rounded-xl bg-[#2c2c2c] border border-white/10 text-xs font-semibold text-white">Auto</button>
+        <button data-q="medium" onclick="setVideoQuality('medium', '360p')" class="option-chip px-3 py-2.5 rounded-xl bg-[#2c2c2c] border border-white/10 text-xs font-semibold text-white">360p</button>
+        <button data-q="large" onclick="setVideoQuality('large', '480p')" class="option-chip px-3 py-2.5 rounded-xl bg-[#2c2c2c] border border-white/10 text-xs font-semibold text-white">480p</button>
+        <button data-q="hd720" onclick="setVideoQuality('hd720', '720p')" class="option-chip px-3 py-2.5 rounded-xl bg-[#2c2c2c] border border-white/10 text-xs font-semibold text-white">720p HD</button>
+        <button data-q="hd1080" onclick="setVideoQuality('hd1080', '1080p')" class="option-chip px-3 py-2.5 rounded-xl bg-[#2c2c2c] border border-white/10 text-xs font-semibold text-white">1080p FHD</button>
+      </div>
+      <p id="qualityAvailNote" class="text-[11px] text-neutral-400 mb-2 text-center">O player ajusta a resolução conforme a sua conexão e o suporte do vídeo.</p>
+      <p class="text-[11px] text-neutral-500 mb-3 text-center">Cor da legenda: o player oficial do YouTube bloqueia troca de cor via app — para mudar, ajuste em <b>Configurações do Android → Acessibilidade → Legendas</b>.</p>
+      <button onclick="closePlayerOptions()" class="w-full py-3 rounded-full bg-[#22c55e] text-[#0f0f0f] font-bold text-sm">Pronto</button>
+    </div>
+  </div>
+
+  <!-- SHEET: TEMPORIZADOR DE SONO -->
+  <div id="sleepTimerSheet" class="hidden fixed inset-0 z-[72] bg-black/70 backdrop-blur-sm flex items-end justify-center" onclick="if(event.target === this) closeSleepTimerSheet()">
+    <div class="w-full max-w-xl bg-[#212121] border-t border-white/10 rounded-t-3xl p-5 safe-bottom animate-slide-up">
+      <div class="w-9 h-1 bg-white/25 rounded-full mx-auto mb-4"></div>
+      <h2 class="text-base font-bold text-white mb-1">Temporizador de Sono</h2>
+      <p id="sleepSheetStatus" class="text-xs text-neutral-400 mb-3">Pausa o vídeo automaticamente após o tempo escolhido.</p>
+      <div class="grid grid-cols-3 gap-2 mb-4">
+        <button onclick="setSleepTimer(0)" class="py-2.5 rounded-xl bg-[#2c2c2c] border border-white/10 text-xs font-semibold text-white">Desligar</button>
+        <button onclick="setSleepTimer(15)" class="py-2.5 rounded-xl bg-[#2c2c2c] border border-white/10 text-xs font-semibold text-white">15 min</button>
+        <button onclick="setSleepTimer(30)" class="py-2.5 rounded-xl bg-[#2c2c2c] border border-white/10 text-xs font-semibold text-white">30 min</button>
+        <button onclick="setSleepTimer(45)" class="py-2.5 rounded-xl bg-[#2c2c2c] border border-white/10 text-xs font-semibold text-white">45 min</button>
+        <button onclick="setSleepTimer(60)" class="py-2.5 rounded-xl bg-[#2c2c2c] border border-white/10 text-xs font-semibold text-white">60 min</button>
+        <button onclick="setSleepTimer(90)" class="py-2.5 rounded-xl bg-[#2c2c2c] border border-white/10 text-xs font-semibold text-white">90 min</button>
+      </div>
+      <button onclick="closeSleepTimerSheet()" class="w-full py-3 rounded-full bg-[#22c55e] text-[#0f0f0f] font-bold text-sm">Fechar</button>
+    </div>
+  </div>
+
+  <!-- SHEET: AÇÕES RÁPIDAS -->
+  <div id="quickActionSheet" class="hidden fixed inset-0 z-[75] bg-black/65 flex items-end justify-center" onclick="if(event.target === this) closeQuickActionSheet()">
+    <div class="w-full max-w-xl bg-[#212121] rounded-t-3xl pt-3 pb-5 px-2 safe-bottom animate-slide-up border-t border-white/10">
+      <div class="w-9 h-1 bg-white/25 rounded-full mx-auto mb-3"></div>
+      <div class="flex items-center gap-3 px-3 pb-3 border-b border-white/[0.08]">
+        <img id="qaThumb" src="" alt="" class="w-16 h-10 rounded object-cover bg-black shrink-0" />
+        <div class="min-w-0 flex-1">
+          <p id="qaTitle" class="text-xs font-semibold text-white line-clamp-1"></p>
+          <p id="qaChannel" class="text-[11px] text-neutral-400 truncate"></p>
+        </div>
+      </div>
+      <button onclick="qaPlayNow()" class="w-full flex items-center gap-4 px-4 py-3.5 text-sm text-white active:bg-white/5 rounded-xl">Reproduzir agora</button>
+      <button onclick="qaToggleSave()" class="w-full flex items-center gap-4 px-4 py-3.5 text-sm text-white active:bg-white/5 rounded-xl"><span id="qaSaveLabel">Salvar para assistir depois</span></button>
+      <button onclick="qaShare()" class="w-full flex items-center gap-4 px-4 py-3.5 text-sm text-white active:bg-white/5 rounded-xl">Compartilhar</button>
+      <button onclick="closeQuickActionSheet()" class="w-full flex items-center gap-4 px-4 py-3.5 text-sm text-neutral-400 active:bg-white/5 rounded-xl">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- MODAL CONTA & CONFIGURAÇÕES -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-[80] bg-black/75 flex items-center justify-center p-4" onclick="if(event.target === this) closeSettingsModal()">
+    <div class="w-full max-w-md bg-[#212121] border border-white/10 rounded-3xl p-5 shadow-2xl max-h-[88dvh] overflow-y-auto no-scrollbar">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-base font-bold text-white">Conta & Configurações</h2>
+        <button onclick="closeSettingsModal()" class="p-1.5 rounded-full hover:bg-white/10 text-neutral-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-3 p-3 rounded-2xl bg-[#2a2a2a] mb-3">
+        <div id="modalAccountAvatar" class="w-11 h-11 rounded-full bg-[#1a1a1a] overflow-hidden flex items-center justify-center text-sm font-bold text-[#22c55e] shrink-0">D</div>
+        <div class="flex-1 min-w-0">
+          <p id="modalAccountName" class="text-sm font-bold text-white truncate">Desconectado</p>
+          <p id="modalAccountSub" class="text-[11px] text-neutral-400 truncate">Entre com sua conta Google</p>
+        </div>
+        <button id="modalAuthBtn" onclick="handleGoogleAuthClick()" class="shrink-0 px-3.5 py-2 rounded-full bg-[#22c55e] text-[#0f0f0f] text-xs font-bold">Entrar</button>
+      </div>
+
+      <div class="space-y-2">
+        <button onclick="closeSettingsModal(); openPlayerOptions();" class="w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-[#2a2a2a] text-sm text-white">
+          <span>Qualidade padrão</span>
+          <span id="settingsQualityLabel" class="text-xs font-bold text-[#22c55e]">Auto</span>
+        </button>
+        <button onclick="clearApiCache()" class="w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-[#2a2a2a] text-sm text-white">
+          <span>Limpar cache</span>
+          <span class="text-xs font-semibold text-[#22c55e]">Limpar</span>
+        </button>
+        <button onclick="clearHistory(); closeSettingsModal();" class="w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-[#2a2a2a] text-sm text-white">
+          <span>Limpar histórico</span>
+          <span class="text-xs font-semibold text-red-400">Apagar</span>
+        </button>
+      </div>
+
+      <details class="mt-4 pt-3 border-t border-white/10">
+        <summary class="flex items-center justify-between text-xs font-semibold text-neutral-400 cursor-pointer py-1">
+          <span>Avançado</span><span>▾</span>
+        </summary>
+        <div class="pt-3">
+          <label class="block text-xs font-semibold text-neutral-200 mb-1">Chave da API</label>
+          <input id="apiKeyInput" type="text" class="w-full bg-[#0f0f0f] border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none mb-2.5" />
+          <label class="block text-xs font-semibold text-neutral-200 mb-1">ID do Cliente OAuth</label>
+          <input id="oauthClientIdInput" type="text" class="w-full bg-[#0f0f0f] border border-white/15 rounded-xl px-3 py-2 text-xs text-white outline-none mb-3" />
+          <button onclick="saveApiKey()" class="w-full py-2.5 rounded-full bg-[#22c55e] text-[#0f0f0f] font-bold text-xs">Salvar chaves</button>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <!-- MODAL TODOS OS CANAIS INSCRITOS -->
+  <div id="allSubsModal" class="hidden fixed inset-0 z-[80] bg-[#0f0f0f] flex flex-col safe-top safe-bottom">
+    <div class="flex items-center gap-3 px-3.5 h-[52px] border-b border-white/[0.08]">
+      <button onclick="closeAllSubsModal()" class="p-1.5 rounded-full text-white active:bg-white/10">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+      </button>
+      <h2 class="text-base font-bold text-white">Todas as inscrições</h2>
+    </div>
+    <div id="allSubsList" class="flex-1 min-h-0 overflow-y-auto scroll-y-touch divide-y divide-white/[0.05]"></div>
+  </div>
+
+  <div id="toast" class="hidden fixed left-1/2 -translate-x-1/2 z-[100] px-4 py-2 rounded-full bg-[#272727] border border-white/15 text-xs font-semibold text-white shadow-xl whitespace-nowrap" style="top: calc(58px + env(safe-area-inset-top, 0px));"></div>
+
+  <script>
+    const DEFAULT_API_KEY = 'AIzaSyDfgyjoiVQOvsY-ZaL24fmc1Jtqhc7P8XY';
+    const DEFAULT_OAUTH_CLIENT_ID = '391437620449-b80mpcvvvc9jcuigqoh3dnnns5ntm9ll.apps.googleusercontent.com';
+
+    const KEYS = {
+      API_KEY: 'domatube_api_key',
+      OAUTH: 'domatube_oauth_client_id',
+      SAVED: 'domatube_saved_videos',
+      HISTORY: 'domatube_history_videos',
+      CACHE: 'domatube_search_cache_v4',
+      AVATARS: 'domatube_channel_avatars_v1',
+      TOKEN: 'domatube_google_token',
+      TOKEN_EXP: 'domatube_google_token_exp',
+      USER: 'domatube_google_user',
+      QUALITY: 'domatube_video_quality',
+      QUALITY_LABEL: 'domatube_video_quality_label'
+    };
+
+    const sGet = (k, fb = '') => { try { return localStorage.getItem(k) ?? fb; } catch (e) { return fb; } };
+    const sSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+    const sDel = (k) => { try { localStorage.removeItem(k); } catch (e) {} };
+
+    const esc = (s) => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    const dec = (s) => { const t = document.createElement('textarea'); t.innerHTML = s || ''; return t.value; };
+    const initials = (n) => (n || 'DT').split(' ').filter(Boolean).slice(0,2).map(w => w[0].toUpperCase()).join('');
+
+    function fmtViews(n) {
+      const num = Number(n || 0);
+      if (!num) return '';
+      if (num >= 1e9) return `${(num/1e9).toFixed(1).replace('.',',')} bi visualizações`;
+      if (num >= 1e6) return `${(num/1e6).toFixed(1).replace('.',',')} mi visualizações`;
+      if (num >= 1e3) return `${Math.round(num/1e3)} mil visualizações`;
+      return `${num} visualizações`;
+    }
+    function fmtSec(s) {
+      const t = Math.max(0, Math.floor(Number(s || 0)));
+      const h = Math.floor(t/3600), m = Math.floor((t%3600)/60), sec = t%60;
+      const p = x => String(x).padStart(2,'0');
+      return h > 0 ? `${h}:${p(m)}:${p(sec)}` : `${m}:${p(sec)}`;
+    }
+    function fmtIsoDur(iso) {
+      if (!iso) return '';
+      if (iso === 'P0D' || iso === 'PT0S') return 'AO VIVO';
+      const m = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+      if (!m) return '';
+      const h = Number(m[1]||0), min = Number(m[2]||0), sec = Number(m[3]||0);
+      const p = x => String(x).padStart(2,'0');
+      return h > 0 ? `${h}:${p(min)}:${p(sec)}` : `${min}:${p(sec)}`;
+    }
+    function fmtAgo(d) {
+      if (!d) return '';
+      const diff = Math.max(0, Math.floor((Date.now() - new Date(d).getTime())/1000));
+      if (diff < 60) return 'agora';
+      const m = Math.floor(diff/60); if (m < 60) return `há ${m} min`;
+      const h = Math.floor(m/60); if (h < 24) return `há ${h} h`;
+      const day = Math.floor(h/24); if (day < 7) return `há ${day} d`;
+      if (day < 30) return `há ${Math.floor(day/7)} sem`;
+      const mo = Math.floor(day/30); if (mo < 12) return `há ${mo} ${mo>1?'meses':'mês'}`;
+      const y = Math.floor(day/365); return `há ${y} ano${y>1?'s':''}`;
+    }
+    const metaLine = v => [v.views, v.timeAgo].filter(Boolean).join(' • ');
+
+    const HOME_CHIPS = [
+      { label: 'Principal', query: '__HOME_SMART__' },
+      { label: 'Música', query: 'musica brasil lancamentos oficial' },
+      { label: 'Mixes', query: 'mix rap geek anime brasil' },
+      { label: 'Hip hop BR', query: 'hip hop rap trap brasil' },
+      { label: 'Jogos', query: 'gameplay brasil jogos' }
+    ];
+    const MUSIC_CHIPS = [
+      { label: 'Tudo', query: 'musica brasil oficial' },
+      { label: 'Novos lançamentos', query: 'lancamentos musica brasil 2026' },
+      { label: 'Geek Rap', query: '7 minutoz anirap mhrap daarui wlo' },
+      { label: 'Rap & Trap BR', query: 'rap trap brasil oficial' }
+    ];
+
+    const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
+
+    let state = {
+      tab: 'home',
+      chipLabel: 'Principal',
+      currentQuery: '__HOME_SMART__',
+      videos: [],
+      playlistVideos: [],
+      nextPageToken: '',
+      loadingMore: false,
+      subsChannels: [],
+      subCursor: 0,
+      selectedSubId: '',
+      avatars: {},
+      token: '',
+      user: null,
+      expired: false,
+      tokenClient: null,
+      refreshTimer: null,
+      refreshPromise: null,
+      pendingResolve: null,
+      isSilent: false,
+      currentVideo: null,
+      autoplay: true,
+      speedIdx: 1,
+      tabCache: {},
+      playlistsCache: null,
+      captionsOn: sGet('dt_captions_on', '0') === '1',
+      repeatOne: false,
+      sleepEndsAt: 0,
+      sleepInterval: null,
+      fsBrightness: 1,
+      fsVolume: 100,
+      quality: (['default','medium','large','hd720','hd1080'].includes(sGet(KEYS.QUALITY, 'default')) ? sGet(KEYS.QUALITY, 'default') : 'default'),
+      qualityLabel: (['Auto','360p','480p','720p','1080p'].includes(sGet(KEYS.QUALITY_LABEL, 'Auto')) ? sGet(KEYS.QUALITY_LABEL, 'Auto') : 'Auto'),
+      ytPlayer: null,
+      pendingVidId: null,
+      muted: false,
+      seeking: false,
+      progTimer: null,
+      toastTimer: null
+    };
+
+    try { state.avatars = JSON.parse(sGet(KEYS.AVATARS, '{}')) || {}; } catch (e) { state.avatars = {}; }
+    let qaVideo = null;
+
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(state.toastTimer);
+      state.toastTimer = setTimeout(() => t.classList.add('hidden'), 2200);
+    }
+
+    const getApiKey = () => sGet(KEYS.API_KEY, '').trim() || DEFAULT_API_KEY;
+    const getOAuth = () => sGet(KEYS.OAUTH, '').trim() || DEFAULT_OAUTH_CLIENT_ID;
+    const saveAvatars = () => sSet(KEYS.AVATARS, JSON.stringify(state.avatars));
+
+    function avatarHtml(url, name, cls = 'w-9 h-9', txt = 'text-xs') {
+      const ini = esc(initials(name));
+      if (url) {
+        return `<div class="${cls} rounded-full bg-[#272727] overflow-hidden flex items-center justify-center text-[#22c55e] font-bold ${txt} shrink-0">
+          <img src="${esc(url)}" alt="" loading="lazy" class="w-full h-full object-cover" onerror="this.remove();this.parentElement.textContent='${ini}';" />
+        </div>`;
+      }
+      return `<div class="${cls} rounded-full bg-[#272727] flex items-center justify-center text-[#22c55e] font-bold ${txt} shrink-0">${ini}</div>`;
+    }
+
+    // ==================== YOUTUBE PLAYER API ====================
+    window.onYouTubeIframeAPIReady = () => {
+      if (state.pendingVidId) {
+        const id = state.pendingVidId;
+        state.pendingVidId = null;
+        ensurePlayer(id);
+      }
+    };
+
+    function ensurePlayer(videoId) {
+      if (!window.YT?.Player) { state.pendingVidId = videoId; return; }
+      if (state.ytPlayer?.loadVideoById) {
+        try {
+          state.ytPlayer.loadVideoById({ videoId, suggestedQuality: state.quality });
+          setPlayIcon(true);
+          startProgLoop();
+          return;
+        } catch (e) {}
+      }
+      const mount = document.getElementById('ytPlayerMount');
+      mount.innerHTML = '<div id="ytInner" class="w-full h-full"></div>';
+      state.ytPlayer = new YT.Player('ytInner', {
+        width: '100%',
+        height: '100%',
+        videoId,
+        playerVars: {
+          autoplay: 1, playsinline: 1, controls: 1, fs: 0, rel: 0, modestbranding: 1, iv_load_policy: 3, hl: 'pt', cc_lang_pref: 'pt', cc_load_policy: state.captionsOn ? 1 : 0,
+          origin: location.protocol.startsWith('http') ? location.origin : undefined
+        },
+        events: {
+          onReady: (ev) => {
+            try { ev.target.setPlaybackQuality(state.quality); ev.target.setPlaybackRate(SPEEDS[state.speedIdx]); applyCaptionsToPlayer(); ev.target.playVideo(); } catch (e) {}
+            setPlayIcon(true);
+            startProgLoop();
+          },
+          onStateChange: (ev) => {
+            if (ev.data === YT.PlayerState.PLAYING) { setPlayIcon(true); startProgLoop(); }
+            else if (ev.data === YT.PlayerState.PAUSED) setPlayIcon(false);
+            else if (ev.data === YT.PlayerState.ENDED) { if (state.repeatOne) { try { ev.target.seekTo(0, true); ev.target.playVideo(); } catch (e) {} } else { setPlayIcon(false); if (state.autoplay) playNextInQueue(); } }
+            else if (ev.data === YT.PlayerState.BUFFERING) { setPlayIcon(true); }
+          },
+          onError: () => {
+            setPlayIcon(false);
+            toast('Não foi possível reproduzir este vídeo aqui.');
+          }
+        }
+      });
+    }
+
+    function startProgLoop() {
+      clearInterval(state.progTimer);
+      state.progTimer = setInterval(() => {
+        if (!state.ytPlayer?.getCurrentTime || state.seeking) return;
+        try {
+          const cur = Number(state.ytPlayer.getCurrentTime() || 0);
+          const dur = Number(state.ytPlayer.getDuration() || 0);
+          document.getElementById('currentTimeLabel').textContent = fmtSec(cur);
+          document.getElementById('durationTimeLabel').textContent = dur > 0 ? fmtSec(dur) : '--:--';
+          const pct = dur > 0 ? Math.min(100, (cur/dur)*100) : 0;
+          const bar = document.getElementById('seekBar');
+          bar.value = String(pct);
+          bar.style.background = `linear-gradient(90deg, #22c55e ${pct}%, rgba(255,255,255,0.25) ${pct}%)`;
+          document.getElementById('miniProgressBar').style.width = `${pct}%`;
+          if (state.currentVideo && dur > 30 && cur > 5 && Math.floor(cur) % 5 === 0) {
+            saveResumePos(state.currentVideo.id, Math.floor(cur), Math.floor(dur));
+          }
+        } catch (e) {}
+      }, 450);
+    }
+
+    function setPlayIcon(playing) {
+      const p = playing ? '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>' : '<path d="M8 5v14l11-7z"/>';
+      document.getElementById('mainPlayIcon').innerHTML = p;
+      document.getElementById('miniPlayIcon').innerHTML = p;
+    }
+
+    function togglePlayPause() {
+      if (!state.ytPlayer?.getPlayerState) return;
+      try {
+        if (state.ytPlayer.getPlayerState() === YT.PlayerState.PLAYING) { state.ytPlayer.pauseVideo(); setPlayIcon(false); }
+        else { state.ytPlayer.playVideo(); setPlayIcon(true); }
+      } catch (e) {}
+    }
+
+    function seekRelative(d) {
+      if (!state.ytPlayer?.getCurrentTime) return;
+      try {
+        const cur = Number(state.ytPlayer.getCurrentTime() || 0);
+        const dur = Number(state.ytPlayer.getDuration() || 0);
+        state.ytPlayer.seekTo(Math.max(0, Math.min(dur || cur + d, cur + d)), true);
+      } catch (e) {}
+    }
+    function handleSeekInput(pct) {
+      state.seeking = true;
+      document.getElementById('seekBar').style.background = `linear-gradient(90deg, #22c55e ${pct}%, rgba(255,255,255,0.25) ${pct}%)`;
+      if (state.ytPlayer?.getDuration) document.getElementById('currentTimeLabel').textContent = fmtSec((pct/100) * Number(state.ytPlayer.getDuration()||0));
+    }
+    function handleSeekCommit(pct) {
+      if (state.ytPlayer?.getDuration) {
+        const dur = Number(state.ytPlayer.getDuration() || 0);
+        if (dur > 0) state.ytPlayer.seekTo((pct/100)*dur, true);
+      }
+      state.seeking = false;
+    }
+    function toggleMute() {
+      if (!state.ytPlayer) return;
+      state.muted = !state.muted;
+      try { state.muted ? state.ytPlayer.mute() : state.ytPlayer.unMute(); } catch (e) {}
+      document.getElementById('muteIcon').innerHTML = state.muted
+        ? '<path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/><path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>'
+        : '<path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>';
+    }
+    function updateCaptionsUI() {
+      const on = !!state.captionsOn;
+      ['ccTopBtn', 'ccFsBtn', 'ccBarBtn'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.toggle('bg-[#22c55e]', on);
+        el.classList.toggle('text-[#0f0f0f]', on);
+        el.classList.toggle('border-[#22c55e]', on);
+        el.classList.toggle('text-white', !on && id !== 'ccBarBtn');
+        el.classList.toggle('text-neutral-200', !on && id === 'ccBarBtn');
+      });
+    }
+    function applyCaptionsToPlayer() {
+      if (!state.ytPlayer) return;
+      try {
+        if (state.captionsOn) {
+          state.ytPlayer.loadModule?.('captions');
+          state.ytPlayer.setOption?.('captions', 'track', { languageCode: 'pt' });
+        } else {
+          state.ytPlayer.unloadModule?.('captions');
+          state.ytPlayer.setOption?.('captions', 'track', {});
+        }
+      } catch (e) {}
+    }
+    function toggleCaptions() {
+      state.captionsOn = !state.captionsOn;
+      sSet('dt_captions_on', state.captionsOn ? '1' : '0');
+      updateCaptionsUI();
+      applyCaptionsToPlayer();
+      toast(state.captionsOn ? 'Legenda ativada (se disponível no vídeo)' : 'Legenda desativada');
+    }
+
+    function cycleSpeed() {
+      state.speedIdx = (state.speedIdx + 1) % SPEEDS.length;
+      const spd = SPEEDS[state.speedIdx];
+      document.getElementById('speedBadge').textContent = `${spd}x`;
+      try { state.ytPlayer?.setPlaybackRate?.(spd); } catch (e) {}
+      toast(`Velocidade: ${spd}x`);
+    }
+    function toggleAutoplay() {
+      state.autoplay = !state.autoplay;
+      document.getElementById('autoplaySwitch').classList.toggle('on', state.autoplay);
+      toast(state.autoplay ? 'Fila automática ativada' : 'Fila automática desativada');
+    }
+    function playNextInQueue() {
+      const list = state.videos;
+      if (!list.length || !state.currentVideo) return;
+      const i = list.findIndex(v => v.id === state.currentVideo.id);
+      const next = i >= 0 && i + 1 < list.length ? list[i + 1] : list[0];
+      if (next && next.id !== state.currentVideo.id) openPlayer(next);
+    }
+
+    // ==================== GOOGLE AUTH + RENOVAÇÃO SILENCIOSA ====================
+    function scheduleRefresh(expSec) {
+      clearTimeout(state.refreshTimer);
+      const ms = Math.max(60000, (Number(expSec || 3500) - 300) * 1000);
+      state.refreshTimer = setTimeout(() => { if (state.user) silentRefresh(); }, ms);
+    }
+
+    function restoreSession() {
+      const uRaw = sGet(KEYS.USER, '');
+      const t = sGet(KEYS.TOKEN, '');
+      const exp = Number(sGet(KEYS.TOKEN_EXP, '0'));
+      if (uRaw) { try { state.user = JSON.parse(uRaw); } catch (e) { state.user = null; } }
+      if (t && exp > Date.now() + 60000) {
+        state.token = t;
+        state.expired = false;
+        scheduleRefresh(Math.floor((exp - Date.now())/1000));
+      } else if (uRaw) {
+        state.token = '';
+        state.expired = true;
+        waitGisRefresh();
+      }
+      updateAuthUI();
+    }
+
+    function waitGisRefresh(n = 0) {
+      if (!state.user || state.token) return;
+      if (window.google?.accounts?.oauth2) {
+        silentRefresh().then(ok => {
+          if (ok && state.tab === 'home') loadSmartHome(false);
+        });
+        return;
+      }
+      if (n < 10) setTimeout(() => waitGisRefresh(n + 1), 600);
+    }
+
+    function ensureClient() {
+      if (!window.google?.accounts?.oauth2) return null;
+      if (!state.tokenClient) {
+        state.tokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: getOAuth(),
+          scope: 'https://www.googleapis.com/auth/youtube.readonly',
+          callback: async (r) => {
+            const silent = state.isSilent;
+            const res = state.pendingResolve;
+            state.isSilent = false; state.pendingResolve = null; state.refreshPromise = null;
+            if (r.error) {
+              if (silent) { state.token = ''; state.expired = Boolean(state.user); updateAuthUI(); }
+              else toast('Login cancelado.');
+              res?.(false); return;
+            }
+            state.token = r.access_token;
+            state.expired = false;
+            const expSec = Number(r.expires_in || 3500);
+            sSet(KEYS.TOKEN, r.access_token);
+            sSet(KEYS.TOKEN_EXP, String(Date.now() + expSec * 1000));
+            scheduleRefresh(expSec);
+            updateAuthUI();
+            if (!silent) {
+              toast('Conta conectada!');
+              await loadMyProfile();
+              updateAuthUI();
+              sDel(KEYS.CACHE);
+              closeSettingsModal();
+              switchTab('home');
+            }
+            res?.(true);
+          },
+          error_callback: () => {
+            const silent = state.isSilent, res = state.pendingResolve;
+            state.isSilent = false; state.pendingResolve = null; state.refreshPromise = null;
+            if (silent) { state.token = ''; state.expired = Boolean(state.user); updateAuthUI(); }
+            res?.(false);
+          }
+        });
+      }
+      return state.tokenClient;
+    }
+
+    function silentRefresh() {
+      if (state.refreshPromise) return state.refreshPromise;
+      const client = ensureClient();
+      if (!client || !state.user) return Promise.resolve(false);
+      state.refreshPromise = new Promise(resolve => {
+        let done = false;
+        const fin = ok => {
+          if (done) return; done = true; clearTimeout(to);
+          state.isSilent = false; state.pendingResolve = null; state.refreshPromise = null;
+          if (!ok && !state.token && state.user) { state.expired = true; updateAuthUI(); }
+          resolve(ok);
+        };
+        const to = setTimeout(() => fin(false), 8000);
+        state.isSilent = true; state.pendingResolve = fin;
+        try { client.requestAccessToken({ prompt: '' }); } catch (e) { fin(false); }
+      });
+      return state.refreshPromise;
+    }
+
+    function signInGoogle(force = false) {
+      const c = ensureClient();
+      if (!c) { toast('Carregando Google... tente em 2s.'); return; }
+      state.isSilent = false;
+      c.requestAccessToken({ prompt: force ? 'consent' : '' });
+    }
+
+    function signOutGoogle() {
+      try { if (state.token && window.google?.accounts?.oauth2) google.accounts.oauth2.revoke(state.token, () => {}); } catch (e) {}
+      state.token = ''; state.user = null; state.expired = false;
+      state.subsChannels = []; state.subCursor = 0; state.selectedSubId = '';
+      clearTimeout(state.refreshTimer);
+      sDel(KEYS.TOKEN); sDel(KEYS.TOKEN_EXP); sDel(KEYS.USER); sDel(KEYS.CACHE);
+      updateAuthUI();
+      toast('Você saiu da conta.');
+      switchTab('home');
+    }
+
+    function handleGoogleAuthClick() {
+      if (state.token) signOutGoogle(); else signInGoogle(false);
+    }
+
+    function updateAuthUI() {
+      const hdr = document.getElementById('headerAvatarBtn');
+      const mAv = document.getElementById('modalAccountAvatar');
+      const mName = document.getElementById('modalAccountName');
+      const mSub = document.getElementById('modalAccountSub');
+      const mBtn = document.getElementById('modalAuthBtn');
+      const exp = document.getElementById('sessionExpiredBanner');
+      if (exp) exp.classList.toggle('hidden', !(state.expired && state.user && !state.token));
+
+      if (state.user) {
+        const thumb = state.user.thumb || '';
+        const name = state.user.name || 'Minha conta';
+        hdr.innerHTML = thumb ? `<img src="${esc(thumb)}" class="w-full h-full object-cover" />` : `<span class="text-[#22c55e]">${esc(initials(name))}</span>`;
+        mAv.innerHTML = thumb ? `<img src="${esc(thumb)}" class="w-full h-full object-cover" />` : esc(initials(name));
+        mName.textContent = name;
+        mSub.textContent = state.token ? (state.user.subsText || 'Conectado') : 'Sessão pausada • toque em Entrar';
+        mBtn.textContent = state.token ? 'Sair' : 'Entrar';
+        mBtn.className = state.token
+          ? 'shrink-0 px-3.5 py-2 rounded-full bg-[#3a3a3a] text-white text-xs font-bold'
+          : 'shrink-0 px-3.5 py-2 rounded-full bg-[#22c55e] text-[#0f0f0f] text-xs font-bold';
+      } else {
+        hdr.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>';
+        mAv.textContent = 'D';
+        mName.textContent = 'Desconectado';
+        mSub.textContent = 'Entre com sua conta Google';
+        mBtn.textContent = 'Entrar';
+        mBtn.className = 'shrink-0 px-3.5 py-2 rounded-full bg-[#22c55e] text-[#0f0f0f] text-xs font-bold';
+      }
+    }
+
+    async function ytAuth(endpoint, retry = true) {
+      if (!state.token && state.user && retry) await silentRefresh();
+      if (!state.token) throw new Error('Entre com sua conta Google.');
+      const res = await fetch(`https://www.googleapis.com/youtube/v3/${endpoint}`, {
+        headers: { Authorization: `Bearer ${state.token}` }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401 && retry && state.user) {
+        if (await silentRefresh()) return ytAuth(endpoint, false);
+        state.token = ''; state.expired = true; sDel(KEYS.TOKEN); sDel(KEYS.TOKEN_EXP); updateAuthUI();
+        throw new Error('Toque em Reconectar.');
+      }
+      if (!res.ok || data.error) throw new Error(data.error?.message || `Erro ${res.status}`);
+      return data;
+    }
+
+    async function loadMyProfile() {
+      try {
+        const d = await ytAuth('channels?part=snippet,contentDetails,statistics&mine=true');
+        const ch = d.items?.[0];
+        state.user = ch ? {
+          name: ch.snippet?.title || 'Minha conta',
+          thumb: ch.snippet?.thumbnails?.default?.url || '',
+          uploadsId: ch.contentDetails?.relatedPlaylists?.uploads || '',
+          subsText: `${fmtViews(ch.statistics?.subscriberCount).replace('visualizações','inscritos')}`
+        } : { name: 'Minha conta', uploadsId: '' };
+        sSet(KEYS.USER, JSON.stringify(state.user));
+      } catch (e) {}
+    }
+
+    // ==================== ENRIQUECIMENTO (DURAÇÃO, VIEWS & FOTOS) ====================
+    async function enrich(videos) {
+      if (!videos.length) return videos;
+      const key = getApiKey();
+      let list = videos.slice();
+      if (key) {
+        try {
+          const ids = [...new Set(list.map(v => v.id).filter(Boolean))];
+          const map = {};
+          for (let i = 0; i < ids.length; i += 50) {
+            const r = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails,statistics,snippet&id=${encodeURIComponent(ids.slice(i,i+50).join(','))}&key=${encodeURIComponent(key)}`);
+            if (!r.ok) continue;
+            const d = await r.json();
+            (d.items || []).forEach(it => {
+              map[it.id] = {
+                duration: fmtIsoDur(it.contentDetails?.duration),
+                views: fmtViews(it.statistics?.viewCount),
+                channelId: it.snippet?.channelId || '',
+                publishedAt: it.snippet?.publishedAt || ''
+              };
+            });
+          }
+          list = list.map(v => {
+            const x = map[v.id] || {};
+            return { ...v, duration: x.duration || v.duration || '', views: x.views || v.views || '', channelId: v.channelId || x.channelId || '', timeAgo: v.timeAgo || fmtAgo(x.publishedAt) };
+          });
+        } catch (e) {}
+
+        try {
+          const miss = [...new Set(list.map(v => v.channelId).filter(id => id && !state.avatars[id]))];
+          for (let i = 0; i < miss.length; i += 50) {
+            const r = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=snippet&id=${encodeURIComponent(miss.slice(i,i+50).join(','))}&key=${encodeURIComponent(key)}`);
+            if (!r.ok) continue;
+            const d = await r.json();
+            (d.items || []).forEach(ch => {
+              const av = ch.snippet?.thumbnails?.medium?.url || ch.snippet?.thumbnails?.default?.url || '';
+              if (ch.id && av) state.avatars[ch.id] = av;
+            });
+          }
+          if (miss.length) saveAvatars();
+        } catch (e) {}
+      }
+      return list.map(v => ({ ...v, channelAvatar: v.channelAvatar || state.avatars[v.channelId] || '' }));
+    }
+
+    // ==================== INSCRIÇÕES ====================
+    async function ensureSubs() {
+      if (state.subsChannels.length || !state.token) return state.subsChannels;
+      const d = await ytAuth('subscriptions?part=snippet&mine=true&maxResults=50');
+      state.subsChannels = (d.items || []).map(s => {
+        const id = s.snippet?.resourceId?.channelId || '';
+        const thumb = s.snippet?.thumbnails?.medium?.url || s.snippet?.thumbnails?.default?.url || '';
+        if (id && thumb) state.avatars[id] = thumb;
+        return { id, name: s.snippet?.title || 'Canal', thumb };
+      }).filter(c => c.id);
+      saveAvatars();
+      return state.subsChannels;
+    }
+
+    function renderSubsAvatars() {
+      const row = document.getElementById('subsAvatarsRow');
+      if (!state.subsChannels.length) { row.innerHTML = ''; return; }
+      row.innerHTML = state.subsChannels.slice(0, 18).map(c => {
+        const active = state.selectedSubId === c.id;
+        return `
+          <button onclick="selectSubChannel('${c.id}')" class="flex flex-col items-center gap-1.5 w-[60px] shrink-0 active:scale-95">
+            <div class="sub-avatar-ring ${active ? 'active' : ''} w-12 h-12 rounded-full overflow-hidden bg-[#272727] flex items-center justify-center">
+              ${c.thumb ? `<img src="${esc(c.thumb)}" class="w-full h-full object-cover" />` : `<span class="text-xs font-bold text-[#22c55e]">${esc(initials(c.name))}</span>`}
+            </div>
+            <span class="text-[10px] ${active ? 'text-[#22c55e] font-bold' : 'text-neutral-300'} truncate w-full text-center">${esc(c.name)}</span>
+          </button>`;
+      }).join('');
+    }
+
+    async function selectSubChannel(chId) {
+      if (state.selectedSubId === chId) {
+        state.selectedSubId = '';
+        renderSubsAvatars();
+        loadSmartHome(false);
+        return;
+      }
+      state.selectedSubId = chId;
+      renderSubsAvatars();
+      showLoading();
+      try {
+        const d = await ytAuth(`channels?part=contentDetails&id=${encodeURIComponent(chId)}`);
+        const up = d.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
+        if (!up) throw new Error('Sem vídeos.');
+        const list = await fetchPlaylistItems(up, 25);
+        state.videos = list;
+        hideLoading();
+        renderFeed(list);
+      } catch (e) { hideLoading(); toast('Não foi possível abrir o canal.'); }
+    }
+
+    function openAllSubsModal() {
+      const el = document.getElementById('allSubsList');
+      el.innerHTML = state.subsChannels.map(c => `
+        <button onclick="closeAllSubsModal(); selectSubChannel('${c.id}');" class="w-full flex items-center gap-3 px-4 py-3 text-left active:bg-white/5">
+          ${avatarHtml(c.thumb, c.name, 'w-11 h-11')}
+          <span class="text-sm font-medium text-white truncate">${esc(c.name)}</span>
+        </button>
+      `).join('');
+      document.getElementById('allSubsModal').classList.remove('hidden');
+    }
+    function closeAllSubsModal() { document.getElementById('allSubsModal').classList.add('hidden'); }
+
+    // ==================== FEED INTELIGENTE / BUSCA ====================
+    function showLoading() {
+      document.getElementById('videoFeed').innerHTML = '';
+      document.getElementById('emptyState').classList.add('hidden');
+      document.getElementById('loadMoreWrap').classList.add('hidden');
+      document.getElementById('loadingState').classList.remove('hidden');
+    }
+    function hideLoading() { document.getElementById('loadingState').classList.add('hidden'); }
+
+    async function fetchPlaylistItems(playlistId, max = 30) {
+      const d = await ytAuth(`playlistItems?part=snippet&playlistId=${encodeURIComponent(playlistId)}&maxResults=${max}`);
+      const raw = (d.items || []).map(it => {
+        const vidId = it.snippet?.resourceId?.videoId;
+        if (!vidId) return null;
+        const chId = it.snippet?.videoOwnerChannelId || it.snippet?.channelId || '';
+        return {
+          id: vidId, channelId: chId, channelAvatar: state.avatars[chId] || '',
+          title: dec(it.snippet.title),
+          channel: dec(it.snippet.videoOwnerChannelTitle || it.snippet.channelTitle || ''),
+          publishedAt: it.snippet.publishedAt || '', timeAgo: fmtAgo(it.snippet.publishedAt),
+          views: '', duration: '',
+          thumbnail: it.snippet.thumbnails?.high?.url || it.snippet.thumbnails?.medium?.url || `https://i.ytimg.com/vi/${vidId}/hqdefault.jpg`
+        };
+      }).filter(Boolean);
+      return enrich(raw);
+    }
+
+    async function loadSmartHome(append = false) {
+      if (!append) { showLoading(); state.subCursor = 0; state.videos = []; }
+      try {
+        await ensureSubs();
+        if (state.tab === 'subs') renderSubsAvatars();
+
+        const collected = [];
+        const batch = state.subsChannels.slice(state.subCursor, state.subCursor + 8);
+        state.subCursor += batch.length;
+
+        if (batch.length) {
+          const chRes = await ytAuth(`channels?part=contentDetails,snippet&id=${encodeURIComponent(batch.map(x=>x.id).join(','))}`);
+          const ups = (chRes.items || []).map(ch => {
+            const av = ch.snippet?.thumbnails?.medium?.url || ch.snippet?.thumbnails?.default?.url || '';
+            if (ch.id && av) state.avatars[ch.id] = av;
+            return ch.contentDetails?.relatedPlaylists?.uploads || '';
+          }).filter(Boolean);
+          saveAvatars();
+
+          const res = await Promise.all(ups.map(u => ytAuth(`playlistItems?part=snippet&playlistId=${encodeURIComponent(u)}&maxResults=4`).then(x=>x.items||[]).catch(()=>[])));
+          res.flat().forEach(it => {
+            const vidId = it.snippet?.resourceId?.videoId; if (!vidId) return;
+            const chId = it.snippet?.videoOwnerChannelId || it.snippet?.channelId || '';
+            collected.push({
+              id: vidId, channelId: chId, channelAvatar: state.avatars[chId] || '',
+              title: dec(it.snippet.title),
+              channel: dec(it.snippet.videoOwnerChannelTitle || it.snippet.channelTitle || ''),
+              publishedAt: it.snippet.publishedAt || '', timeAgo: fmtAgo(it.snippet.publishedAt),
+              views: '', duration: '',
+              thumbnail: it.snippet.thumbnails?.high?.url || it.snippet.thumbnails?.medium?.url || `https://i.ytimg.com/vi/${vidId}/hqdefault.jpg`
+            });
+          });
+        }
+
+        if (!append && state.tab === 'home') {
+          try {
+            const likes = await ytAuth('videos?part=snippet,contentDetails,statistics&myRating=like&maxResults=20');
+            (likes.items || []).forEach(it => {
+              const chId = it.snippet?.channelId || '';
+              collected.push({
+                id: it.id, channelId: chId, channelAvatar: state.avatars[chId] || '',
+                title: dec(it.snippet.title), channel: dec(it.snippet.channelTitle),
+                publishedAt: it.snippet.publishedAt || '', timeAgo: fmtAgo(it.snippet.publishedAt),
+                views: fmtViews(it.statistics?.viewCount), duration: fmtIsoDur(it.contentDetails?.duration),
+                thumbnail: it.snippet.thumbnails?.high?.url || it.snippet.thumbnails?.medium?.url || `https://i.ytimg.com/vi/${it.id}/hqdefault.jpg`
+              });
+            });
+          } catch (e) {}
+        }
+
+        if (!append && collected.length < 4 && state.tab === 'home') {
+          hideLoading(); fetchVideos('__MOST_POPULAR__', false); return;
+        }
+
+        const seen = new Set(state.videos.map(v => v.id));
+        const fresh = collected.filter(v => { if (!v.id || seen.has(v.id)) return false; seen.add(v.id); return true; });
+        fresh.sort((a,b) => new Date(b.publishedAt||0) - new Date(a.publishedAt||0));
+
+        const enr = await enrich(fresh);
+        state.videos = append ? state.videos.concat(enr) : enr;
+        hideLoading();
+        renderFeed(state.videos, append ? enr : null);
+        document.getElementById('loadMoreWrap').classList.toggle('hidden', state.subCursor >= state.subsChannels.length);
+      } catch (e) {
+        hideLoading();
+        if (!append) fetchVideos('__MOST_POPULAR__', false);
+      }
+    }
+
+    async function fetchVideos(query, append = false) {
+      if (!append) { state.currentQuery = query; state.nextPageToken = ''; state.videos = []; showLoading(); }
+      const key = getApiKey();
+      const page = append && state.nextPageToken ? `&pageToken=${encodeURIComponent(state.nextPageToken)}` : '';
+      const isPop = query === '__MOST_POPULAR__';
+      const url = isPop
+        ? `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&chart=mostPopular&regionCode=BR&maxResults=25${page}&key=${encodeURIComponent(key)}`
+        : `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&regionCode=BR&maxResults=25&q=${encodeURIComponent(query)}${page}&key=${encodeURIComponent(key)}`;
+
+      try {
+        const r = await fetch(url);
+        const d = await r.json();
+        if (!r.ok || d.error) throw new Error(d.error?.message || 'Erro');
+        state.nextPageToken = d.nextPageToken || '';
+        const raw = (d.items || []).map(it => {
+          const vidId = isPop ? it.id : it.id?.videoId; if (!vidId) return null;
+          const chId = it.snippet?.channelId || '';
+          return {
+            id: vidId, channelId: chId, channelAvatar: state.avatars[chId] || '',
+            title: dec(it.snippet.title), channel: dec(it.snippet.channelTitle),
+            views: isPop ? fmtViews(it.statistics?.viewCount) : '',
+            timeAgo: fmtAgo(it.snippet.publishedAt),
+            duration: isPop ? fmtIsoDur(it.contentDetails?.duration) : '',
+            thumbnail: it.snippet.thumbnails?.high?.url || it.snippet.thumbnails?.medium?.url || `https://i.ytimg.com/vi/${vidId}/hqdefault.jpg`
+          };
+        }).filter(Boolean);
+        const enr = await enrich(raw);
+        const seen = new Set(state.videos.map(v => v.id));
+        const uniq = enr.filter(v => !seen.has(v.id));
+        state.videos = append ? state.videos.concat(uniq) : uniq;
+        hideLoading();
+        if (state.tab === 'music' && !append) renderMusicHighlight(state.videos.slice(0, 8));
+        renderFeed(state.videos, append ? uniq : null);
+        document.getElementById('loadMoreWrap').classList.toggle('hidden', !state.nextPageToken);
+      } catch (e) {
+        hideLoading();
+        if (!append) {
+          document.getElementById('emptyStateText').textContent = 'Não foi possível carregar os vídeos agora.';
+          document.getElementById('emptyRetryBtn').classList.remove('hidden');
+          document.getElementById('emptyState').classList.remove('hidden');
+        }
+      }
+    }
+
+    async function loadMoreVideos() {
+      if (state.loadingMore) return;
+      state.loadingMore = true;
+      document.getElementById('loadMoreBtn').textContent = 'Carregando...';
+      try {
+        if ((state.currentQuery === '__HOME_SMART__' || state.tab === 'subs') && state.token && state.subCursor < state.subsChannels.length) await loadSmartHome(true);
+        else if (state.nextPageToken) await fetchVideos(state.currentQuery, true);
+      } finally {
+        state.loadingMore = false;
+        document.getElementById('loadMoreBtn').textContent = 'Carregar mais';
+      }
+    }
+
+    function cardHtml(v) {
+      const sv = encodeURIComponent(JSON.stringify(v));
+      const m = metaLine(v);
+      return `
+        <article onclick="openCard('${sv}')" class="native-tap cursor-pointer flex flex-col mb-5 sm:mb-0">
+          <div class="relative w-full aspect-video bg-[#111] overflow-hidden sm:rounded-xl">
+            <img src="${v.thumbnail}" alt="" loading="lazy" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/640x360/1a1a1a/22c55e?text=DomaTube'" />
+            ${v.duration ? `<span class="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/85 text-[11px] font-semibold text-white ${v.duration==='AO VIVO'?'bg-red-600':''}">${esc(v.duration)}</span>` : ''}
+          </div>
+          <div class="px-3 pt-2.5 flex items-start gap-3">
+            ${avatarHtml(v.channelAvatar, v.channel)}
+            <div class="flex-1 min-w-0">
+              <h3 class="text-[14.5px] font-medium text-white line-clamp-2 leading-[1.3]">${esc(v.title)}</h3>
+              <p class="text-xs text-[#aaaaaa] mt-1 truncate">${esc(v.channel)}${m ? ` • ${esc(m)}` : ''}</p>
+            </div>
+            <button onclick="event.stopPropagation(); openQa('${sv}')" class="p-1.5 -mr-1 text-neutral-400 active:scale-90">
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 8a2 2 0 100-4 2 2 0 000 4zm0 2a2 2 0 100 4 2 2 0 000-4zm0 6a2 2 0 100 4 2 2 0 000-4z"/></svg>
+            </button>
+          </div>
+        </article>`;
+    }
+
+    function compactRowHtml(v, clickFn = 'openCard') {
+      const sv = encodeURIComponent(JSON.stringify(v));
+      const m = metaLine(v);
+      return `
+        <div onclick="${clickFn}('${sv}')" class="native-tap flex items-start gap-3 px-3.5 py-2.5 cursor-pointer active:bg-white/5">
+          <div class="relative w-[132px] h-[74px] rounded-md overflow-hidden bg-[#111] shrink-0">
+            <img src="${v.thumbnail}" alt="" loading="lazy" class="w-full h-full object-cover" />
+            ${v.duration ? `<span class="absolute bottom-1 right-1 px-1 py-0.5 rounded bg-black/85 text-[10px] font-semibold text-white">${esc(v.duration)}</span>` : ''}
+          </div>
+          <div class="flex-1 min-w-0 pt-0.5">
+            <p class="text-[13px] font-medium text-white line-clamp-2 leading-snug">${esc(v.title)}</p>
+            <p class="text-[11px] text-[#aaaaaa] mt-1 truncate">${esc(v.channel)}</p>
+            ${m ? `<p class="text-[11px] text-[#888] truncate">${esc(m)}</p>` : ''}
+          </div>
+          <button onclick="event.stopPropagation(); openQa('${sv}')" class="p-1 text-neutral-400 shrink-0">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 8a2 2 0 100-4 2 2 0 000 4zm0 2a2 2 0 100 4 2 2 0 000-4zm0 6a2 2 0 100 4 2 2 0 000-4z"/></svg>
+          </button>
+        </div>`;
+    }
+
+    function renderFeed(videos, appendOnly = null) {
+      const feed = document.getElementById('videoFeed');
+      const empty = document.getElementById('emptyState');
+      document.getElementById('emptyRetryBtn').classList.add('hidden');
+      if (!videos.length) { feed.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+      if (appendOnly?.length) feed.insertAdjacentHTML('beforeend', appendOnly.map(cardHtml).join(''));
+      else feed.innerHTML = videos.map(cardHtml).join('');
+    }
+
+    function renderMusicHighlight(items) {
+      document.getElementById('musicHorizontalRow').innerHTML = items.map(v => {
+        const sv = encodeURIComponent(JSON.stringify(v));
+        return `
+          <div onclick="openCard('${sv}')" class="w-40 shrink-0 cursor-pointer native-tap">
+            <div class="w-40 aspect-video rounded-lg overflow-hidden bg-black mb-1.5">
+              <img src="${v.thumbnail}" alt="" class="w-full h-full object-cover" />
+            </div>
+            <p class="text-xs font-medium text-white line-clamp-2 leading-snug">${esc(v.title)}</p>
+            <p class="text-[10px] text-neutral-400 truncate mt-0.5">${esc(v.channel)}</p>
+          </div>`;
+      }).join('');
+    }
+
+    function openCard(enc) { try { openPlayer(JSON.parse(decodeURIComponent(enc))); } catch (e) {} }
+
+    // ==================== CHIPS ====================
+    function renderChipsForTab(tab) {
+      const bar = document.getElementById('chipsBar');
+      const list = tab === 'music' ? MUSIC_CHIPS : HOME_CHIPS;
+      if (tab !== 'home' && tab !== 'music') { bar.classList.add('hidden'); return; }
+      bar.classList.remove('hidden');
+      if (!list.some(c => c.label === state.chipLabel)) state.chipLabel = list[0].label;
+      bar.innerHTML = list.map(c => {
+        const act = state.chipLabel === c.label;
+        return `<button onclick="selectChip('${c.label}')" class="shrink-0 py-2.5 text-[13px] font-semibold border-b-2 transition ${act ? 'border-[#22c55e] text-[#22c55e]' : 'border-transparent text-neutral-300'}">${c.label}</button>`;
+      }).join('');
+    }
+
+    function selectChip(label) {
+      state.chipLabel = label;
+      renderChipsForTab(state.tab);
+      const list = state.tab === 'music' ? MUSIC_CHIPS : HOME_CHIPS;
+      const chip = list.find(c => c.label === label);
+      if (!chip) return;
+      document.getElementById('connectCard').classList.add('hidden');
+      if (chip.query === '__HOME_SMART__') {
+        if (state.token) loadSmartHome(false);
+        else fetchVideos('__MOST_POPULAR__', false);
+      } else {
+        fetchVideos(chip.query, false);
+      }
+    }
+
+    // ==================== NAVEGAÇÃO ====================
+    function switchTab(tab) {
+      state.tab = tab;
+      document.body.style.overflow = ''; document.documentElement.style.overflow = '';
+
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const act = b.dataset.tab === tab;
+        b.classList.toggle('text-[#22c55e]', act);
+        b.classList.toggle('text-neutral-400', !act);
+      });
+
+      const hdr = document.getElementById('appHeader');
+      hdr.classList.toggle('music-header-tint', tab === 'music');
+
+      document.getElementById('connectCard').classList.add('hidden');
+      document.getElementById('subsAvatarStrip').classList.add('hidden');
+      document.getElementById('libraryPanel').classList.add('hidden');
+      document.getElementById('playlistView').classList.add('hidden');
+      document.getElementById('musicSectionsWrap').classList.add('hidden');
+      document.getElementById('emptyState').classList.add('hidden');
+      document.getElementById('loadMoreWrap').classList.add('hidden');
+      document.getElementById('videoFeed').innerHTML = '';
+
+      renderChipsForTab(tab);
+
+      if (tab === 'home') {
+        state.chipLabel = 'Principal';
+        renderChipsForTab('home');
+        if (state.token) loadSmartHome(false);
+        else fetchVideos('__MOST_POPULAR__', false);
+      } else if (tab === 'shorts') {
+        fetchVideos('#shorts brasil musica anime humor', false);
+      } else if (tab === 'music') {
+        state.chipLabel = 'Tudo';
+        renderChipsForTab('music');
+        document.getElementById('musicSectionsWrap').classList.remove('hidden');
+        fetchVideos('musica brasil oficial', false);
+      } else if (tab === 'subs') {
+        if (!state.token) {
+          document.getElementById('connectCard').classList.remove('hidden');
+        } else {
+          document.getElementById('subsAvatarStrip').classList.remove('hidden');
+          state.selectedSubId = '';
+          loadSmartHome(false);
+        }
+      } else if (tab === 'library') {
+        document.getElementById('libraryPanel').classList.remove('hidden');
+        renderLibrary();
+      }
+      window.scrollTo({ top: 0 });
+    }
+
+    function refreshCurrentFeed() {
+      if (state.tab === 'home') selectChip(state.chipLabel);
+      else if (state.tab === 'music') selectChip(state.chipLabel);
+      else if (state.tab === 'shorts') fetchVideos('#shorts brasil musica anime humor', false);
+      else if (state.tab === 'subs' && state.token) loadSmartHome(false);
+      else if (state.tab === 'library') renderLibrary();
+      toast('Atualizando...');
+    }
+
+    // ==================== BIBLIOTECA & PLAYLISTS ====================
+    const getSaved = () => { try { return JSON.parse(sGet(KEYS.SAVED, '[]')); } catch (e) { return []; } };
+    const isSaved = id => getSaved().some(v => v.id === id);
+    const getHistory = () => { try { return JSON.parse(sGet(KEYS.HISTORY, '[]')); } catch (e) { return []; } };
+    function addHistory(v) {
+      const h = getHistory().filter(x => x.id !== v.id);
+      h.unshift(v);
+      sSet(KEYS.HISTORY, JSON.stringify(h.slice(0, 60)));
+    }
+    function clearHistory() { sDel(KEYS.HISTORY); if (state.tab === 'library') renderLibrary(); toast('Histórico limpo!'); }
+    function clearApiCache() { sDel(KEYS.CACHE); toast('Cache limpo!'); }
+
+    async function renderLibrary() {
+      const recent = getHistory();
+      const row = document.getElementById('libRecentRow');
+      row.innerHTML = recent.length
+        ? recent.slice(0, 12).map(v => {
+            const sv = encodeURIComponent(JSON.stringify(v));
+            return `
+              <div onclick="openCard('${sv}')" class="w-36 shrink-0 cursor-pointer native-tap">
+                <div class="relative w-36 aspect-video rounded overflow-hidden bg-black">
+                  <img src="${v.thumbnail}" class="w-full h-full object-cover" />
+                  ${v.duration ? `<span class="absolute bottom-1 right-1 px-1 py-0.5 rounded bg-black/85 text-[10px] font-semibold text-white">${esc(v.duration)}</span>` : ''}
+                </div>
+                <p class="text-xs font-medium text-white line-clamp-2 mt-1 leading-snug">${esc(v.title)}</p>
+                <p class="text-[10px] text-neutral-400 truncate">${esc(v.channel)}</p>
+              </div>`;
+          }).join('')
+        : '<p class="text-xs text-neutral-500 py-2">O que você assistir aparece aqui.</p>';
+
+      const plBox = document.getElementById('libPlaylistsList');
+      if (!state.token) {
+        plBox.innerHTML = `<button onclick="signInGoogle(false)" class="w-full py-3 rounded-xl bg-[#22c55e] text-[#0f0f0f] text-xs font-bold">Conectar conta Google para ver suas playlists</button>`;
+        return;
+      }
+      const drawPls = (pls) => {
+        plBox.innerHTML = pls.length ? pls.map(pl => {
+          const thumb = pl.snippet?.thumbnails?.medium?.url || pl.snippet?.thumbnails?.default?.url || 'https://placehold.co/160x90/1a1a1a/22c55e?text=PL';
+          const title = pl.snippet?.title || 'Playlist';
+          const count = pl.contentDetails?.itemCount || 0;
+          return `
+            <button onclick="openPlaylistFromLib('${pl.id}', '${encodeURIComponent(title)}', ${count})" class="w-full flex items-center gap-3 text-left active:bg-white/5 p-1 rounded-lg">
+              <div class="relative w-24 h-14 rounded overflow-hidden bg-black shrink-0">
+                <img src="${thumb}" class="w-full h-full object-cover" />
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-medium text-white truncate">${esc(title)}</p>
+                <p class="text-xs text-neutral-400">${count} vídeos</p>
+              </div>
+            </button>`;
+        }).join('') : '<p class="text-xs text-neutral-500">Nenhuma playlist encontrada.</p>';
+      };
+      if (Array.isArray(state.playlistsCache)) drawPls(state.playlistsCache);
+      else plBox.innerHTML = '<p class="text-xs text-neutral-500">Carregando playlists...</p>';
+      try {
+        const d = await ytAuth('playlists?part=snippet,contentDetails&mine=true&maxResults=25');
+        const pls = d.items || [];
+        state.playlistsCache = pls;
+        drawPls(pls);
+      } catch (e) {
+        if (!Array.isArray(state.playlistsCache)) plBox.innerHTML = `<p class="text-xs text-amber-300">${esc(e.message)}</p>`;
+      }
+    }
+
+    async function openLibraryList(type) {
+      document.getElementById('libraryPanel').classList.add('hidden');
+      document.getElementById('playlistView').classList.remove('hidden');
+      document.getElementById('plViewItems').innerHTML = '<p class="text-xs text-neutral-400 p-4">Carregando...</p>';
+      document.getElementById('plViewOwner').textContent = state.user?.name || 'DomaTube';
+      const av = document.getElementById('plViewAvatar');
+      av.innerHTML = state.user?.thumb ? `<img src="${esc(state.user.thumb)}" class="w-full h-full object-cover" />` : esc(initials(state.user?.name || 'D'));
+
+      let list = [];
+      if (type === 'history') {
+        document.getElementById('plViewTitle').textContent = 'Histórico';
+        list = getHistory();
+      } else if (type === 'saved') {
+        document.getElementById('plViewTitle').textContent = 'Assistir depois';
+        list = getSaved();
+      } else if (type === 'likes') {
+        document.getElementById('plViewTitle').textContent = 'Vídeos com "Gostei"';
+        if (!state.token) {
+          document.getElementById('plViewCount').textContent = '0 vídeos';
+          document.getElementById('plViewItems').innerHTML = '<div class="p-6 text-center"><button onclick="signInGoogle(false)" class="px-5 py-2.5 rounded-full bg-[#22c55e] text-[#0f0f0f] text-xs font-bold">Conectar conta</button></div>';
+          return;
+        }
+        try {
+          const d = await ytAuth('videos?part=snippet,contentDetails,statistics&myRating=like&maxResults=40');
+          list = await enrich((d.items || []).map(it => ({
+            id: it.id, channelId: it.snippet?.channelId || '', channelAvatar: state.avatars[it.snippet?.channelId] || '',
+            title: dec(it.snippet.title), channel: dec(it.snippet.channelTitle),
+            views: fmtViews(it.statistics?.viewCount), timeAgo: fmtAgo(it.snippet.publishedAt),
+            duration: fmtIsoDur(it.contentDetails?.duration),
+            thumbnail: it.snippet.thumbnails?.high?.url || it.snippet.thumbnails?.medium?.url || `https://i.ytimg.com/vi/${it.id}/hqdefault.jpg`
+          })));
+        } catch (e) { list = []; }
+      }
+      state.playlistVideos = list;
+      state.videos = list;
+      document.getElementById('plViewCount').textContent = `${list.length} vídeos`;
+      document.getElementById('plViewItems').innerHTML = list.length ? list.map(v => compactRowHtml(v)).join('') : '<p class="text-xs text-neutral-500 p-6 text-center">Nenhum vídeo aqui.</p>';
+    }
+
+    async function openPlaylistFromLib(id, encTitle, count) {
+      document.getElementById('libraryPanel').classList.add('hidden');
+      document.getElementById('playlistView').classList.remove('hidden');
+      document.getElementById('plViewTitle').textContent = decodeURIComponent(encTitle || 'Playlist');
+      document.getElementById('plViewOwner').textContent = state.user?.name || 'Minha conta';
+      document.getElementById('plViewCount').textContent = `${count} vídeos`;
+      document.getElementById('plViewItems').innerHTML = '<p class="text-xs text-neutral-400 p-4">Carregando...</p>';
+      try {
+        const list = await fetchPlaylistItems(id, 40);
+        state.playlistVideos = list;
+        state.videos = list;
+        document.getElementById('plViewItems').innerHTML = list.length ? list.map(v => compactRowHtml(v)).join('') : '<p class="text-xs text-neutral-500 p-6 text-center">Playlist vazia.</p>';
+      } catch (e) {
+        document.getElementById('plViewItems').innerHTML = '<p class="text-xs text-red-400 p-6 text-center">Erro ao carregar playlist.</p>';
+      }
+    }
+
+    function closePlaylistView() {
+      document.getElementById('playlistView').classList.add('hidden');
+      document.getElementById('libraryPanel').classList.remove('hidden');
+    }
+
+    function playPlaylistAll(shuffle) {
+      if (!state.playlistVideos.length) return;
+      let list = state.playlistVideos.slice();
+      if (shuffle) list.sort(() => Math.random() - 0.5);
+      state.videos = list;
+      openPlayer(list[0]);
+    }
+
+    // ==================== PLAYER ====================
+    function openPlayer(v) {
+      state.currentVideo = v;
+      addHistory(v);
+      ensurePlayer(v.id);
+
+      document.getElementById('playerTitle').textContent = v.title;
+      document.getElementById('playerChannel').textContent = v.channel;
+      document.getElementById('playerChannelAvatar').innerHTML = v.channelAvatar
+        ? `<img src="${esc(v.channelAvatar)}" class="w-full h-full object-cover" />`
+        : esc(initials(v.channel));
+      document.getElementById('playerMeta').textContent = metaLine(v);
+      document.getElementById('miniThumb').src = v.thumbnail;
+      document.getElementById('miniTitle').textContent = v.title;
+      document.getElementById('miniChannel').textContent = v.channel;
+      document.getElementById('qualityBadge').textContent = state.qualityLabel;
+      document.getElementById('speedBadge').textContent = `${SPEEDS[state.speedIdx]}x`;
+      updateCaptionsUI();
+      document.getElementById('currentTimeLabel').textContent = '0:00';
+      document.getElementById('durationTimeLabel').textContent = v.duration && v.duration !== 'AO VIVO' ? v.duration : '--:--';
+      updateSaveUI();
+
+      const sugg = state.videos.filter(x => x.id !== v.id).slice(0, 15);
+      document.getElementById('suggestedList').innerHTML = sugg.length
+        ? sugg.map(x => compactRowHtml(x)).join('')
+        : '<p class="text-xs text-neutral-500 p-4">Sem sugestões.</p>';
+
+      document.getElementById('playerOverlay').classList.remove('hidden');
+      document.getElementById('miniPlayer').classList.add('hidden');
+      document.body.style.overflow = 'hidden'; document.documentElement.style.overflow = 'hidden';
+      try { history.pushState({ dtLayer: 'player' }, ''); } catch (e) {}
+      updateMediaSession(v);
+      checkAndResume(v.id);
+      startProgLoop();
+    }
+
+    function minimizePlayer() {
+      exitFullscreenSafe();
+      document.getElementById('playerOverlay').classList.add('hidden');
+      document.getElementById('miniPlayer').classList.remove('hidden');
+      document.body.style.overflow = ''; document.documentElement.style.overflow = '';
+    }
+    function expandPlayer() {
+      document.getElementById('playerOverlay').classList.remove('hidden');
+      document.getElementById('miniPlayer').classList.add('hidden');
+      document.body.style.overflow = 'hidden'; document.documentElement.style.overflow = 'hidden';
+    }
+    function closePlayerCompletely() {
+      state.currentVideo = null;
+      clearInterval(state.progTimer);
+      exitFullscreenSafe();
+      try { state.ytPlayer?.stopVideo?.(); } catch (e) {}
+      document.getElementById('playerOverlay').classList.add('hidden');
+      document.getElementById('miniPlayer').classList.add('hidden');
+      document.body.style.overflow = ''; document.documentElement.style.overflow = '';
+    }
+
+    function toggleSaveCurrent() {
+      if (!state.currentVideo) return;
+      let saved = getSaved();
+      if (isSaved(state.currentVideo.id)) { saved = saved.filter(x => x.id !== state.currentVideo.id); toast('Removido dos salvos'); }
+      else { saved.unshift(state.currentVideo); toast('Salvo em Assistir depois!'); }
+      sSet(KEYS.SAVED, JSON.stringify(saved));
+      updateSaveUI();
+    }
+    function updateSaveUI() {
+      if (!state.currentVideo) return;
+      const saved = isSaved(state.currentVideo.id);
+      document.getElementById('saveVideoText').textContent = saved ? 'Salvo' : 'Salvar';
+      document.getElementById('saveVideoIcon').setAttribute('fill', saved ? 'currentColor' : 'none');
+      document.getElementById('saveVideoIcon').classList.toggle('text-[#22c55e]', saved);
+    }
+
+    async function shareVideo(v) {
+      if (!v) return;
+      const url = `https://youtu.be/${encodeURIComponent(v.id)}`;
+      if (navigator.share) { try { await navigator.share({ title: v.title, url }); return; } catch (e) {} }
+      try { await navigator.clipboard.writeText(`${v.title}\n${url}`); toast('Link copiado!'); } catch (e) {}
+    }
+    const shareCurrentVideo = () => shareVideo(state.currentVideo);
+
+    function applyQualityUI() {
+      document.getElementById('qualityBadge').textContent = state.qualityLabel;
+      document.getElementById('settingsQualityLabel').textContent = state.qualityLabel;
+      document.querySelectorAll('#qualityOptionsGrid .option-chip').forEach(b => b.classList.toggle('active', b.dataset.q === state.quality));
+    }
+    function setVideoQuality(code, label) {
+      state.quality = code; state.qualityLabel = label;
+      sSet(KEYS.QUALITY, code); sSet(KEYS.QUALITY_LABEL, label);
+      applyQualityUI();
+      try { state.ytPlayer?.setPlaybackQuality?.(code); } catch (e) {}
+      toast(`Qualidade: ${label}`);
+    }
+    function openPlayerOptions() {
+      applyQualityUI();
+      const note = document.getElementById('qualityAvailNote');
+      if (note) {
+        let levels = [];
+        try { levels = state.ytPlayer?.getAvailableQualityLevels?.() || []; } catch (e) {}
+        const map = { medium: '360p', large: '480p', hd720: '720p', hd1080: '1080p', hd1440: '1440p', hd2160: '4K' };
+        const names = levels.map(l => map[l]).filter(Boolean);
+        note.textContent = names.length
+          ? `Disponíveis neste vídeo: ${[...new Set(names)].join(', ')}. O YouTube pode ajustar conforme a rede.`
+          : 'O player ajusta a resolução conforme a sua conexão e o suporte do vídeo.';
+      }
+      document.getElementById('playerOptionsSheet').classList.remove('hidden');
+    }
+    const closePlayerOptions = () => document.getElementById('playerOptionsSheet').classList.add('hidden');
+
+    function exitFullscreenSafe() {
+      const w = document.getElementById('videoStageWrapper');
+      const s = document.getElementById('videoStage');
+      if (w) w.classList.remove('css-fullscreen', 'fs-ctrl-hidden');
+      if (s) s.classList.remove('css-fullscreen');
+      const fs = document.fullscreenElement || document.webkitFullscreenElement;
+      if (fs) {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        else if (document.webkitExitFullscreen) try { document.webkitExitFullscreen(); } catch (e) {}
+      }
+      try { screen.orientation?.unlock?.(); } catch (e) {}
+      try { screen.orientation?.lock?.('portrait')?.catch?.(() => {}); } catch (e) {}
+      setTimeout(() => {
+        try { screen.orientation?.unlock?.(); } catch (e) {}
+        window.scrollTo(0, 0);
+      }, 250);
+    }
+
+    function toggleFullscreenPlayer() {
+      const w = document.getElementById('videoStageWrapper');
+      const fs = document.fullscreenElement || document.webkitFullscreenElement;
+      if (fs || w.classList.contains('css-fullscreen')) {
+        exitFullscreenSafe();
+        return;
+      }
+      // Usa fullscreen CSS ponta a ponta como padrão, com todos os controles visíveis ao entrar
+      w.classList.add('css-fullscreen', 'fs-fill-mode');
+      w.classList.remove('fs-ctrl-hidden');
+      const fBtn = document.getElementById('fsFillBtn');
+      if (fBtn) {
+        fBtn.textContent = 'Preenchido';
+        fBtn.classList.add('bg-[#22c55e]', 'text-[#0f0f0f]');
+        fBtn.classList.remove('text-white');
+      }
+      const cBtn = document.getElementById('fsToggleCtrlBtn');
+      if (cBtn) cBtn.textContent = 'Ocultar';
+      try { history.pushState({ dtLayer: 'fs' }, ''); } catch (e) {}
+    }
+
+    function onNativeFsChange() {
+      const fs = document.fullscreenElement || document.webkitFullscreenElement;
+      if (!fs) {
+        document.getElementById('videoStageWrapper')?.classList.remove('css-fullscreen');
+        document.getElementById('videoStage')?.classList.remove('css-fullscreen');
+        try { screen.orientation?.unlock?.(); } catch (e) {}
+        setTimeout(() => window.scrollTo(0, 0), 100);
+      }
+    }
+    document.addEventListener('fullscreenchange', onNativeFsChange);
+    document.addEventListener('webkitfullscreenchange', onNativeFsChange);
+
+    // Botão Voltar do Android fecha fullscreen / modal / minimiza player sem travar o app
+    window.addEventListener('popstate', () => {
+      if (typeof window.handleNativeBack === 'function') {
+        window.handleNativeBack();
+      }
+    });
+
+    // ==================== AÇÕES RÁPIDAS & BUSCA & CONFIG ====================
+    function openQa(enc) {
+      try { qaVideo = JSON.parse(decodeURIComponent(enc)); } catch (e) { return; }
+      document.getElementById('qaThumb').src = qaVideo.thumbnail;
+      document.getElementById('qaTitle').textContent = qaVideo.title;
+      document.getElementById('qaChannel').textContent = qaVideo.channel;
+      document.getElementById('qaSaveLabel').textContent = isSaved(qaVideo.id) ? 'Remover de Assistir depois' : 'Salvar para assistir depois';
+      document.getElementById('quickActionSheet').classList.remove('hidden');
+    }
+    const closeQuickActionSheet = () => document.getElementById('quickActionSheet').classList.add('hidden');
+    const qaPlayNow = () => { const v = qaVideo; closeQuickActionSheet(); if (v) openPlayer(v); };
+    const qaShare = () => { const v = qaVideo; closeQuickActionSheet(); if (v) shareVideo(v); };
+    function qaToggleSave() {
+      if (!qaVideo) return;
+      let s = getSaved();
+      if (isSaved(qaVideo.id)) { s = s.filter(x => x.id !== qaVideo.id); toast('Removido'); }
+      else { s.unshift(qaVideo); toast('Salvo!'); }
+      sSet(KEYS.SAVED, JSON.stringify(s));
+      closeQuickActionSheet();
+    }
+
+    function toggleSearchBar() {
+      const b = document.getElementById('searchBarContainer');
+      const open = b.classList.contains('hidden');
+      b.classList.toggle('hidden', !open);
+      if (open) { renderSearchHistory(); setTimeout(() => document.getElementById('searchInput').focus(), 100); }
+    }
+    function openQuickSearchFromNav() {
+      document.getElementById('searchBarContainer').classList.remove('hidden');
+      setTimeout(() => document.getElementById('searchInput').focus(), 100);
+    }
+    function clearSearch() { document.getElementById('searchInput').value = ''; document.getElementById('clearSearchBtn').classList.add('hidden'); }
+    function handleSearch(e) {
+      e.preventDefault();
+      const q = document.getElementById('searchInput').value.trim();
+      if (!q) return;
+      addSearchHistory(q);
+      document.getElementById('searchInput').blur();
+      document.getElementById('connectCard').classList.add('hidden');
+      document.getElementById('libraryPanel').classList.add('hidden');
+      document.getElementById('playlistView').classList.add('hidden');
+      document.getElementById('subsAvatarStrip').classList.add('hidden');
+      document.getElementById('musicSectionsWrap').classList.add('hidden');
+      fetchVideos(q, false);
+    }
+
+    const openSettingsOrAccount = () => openSettingsModal();
+    function openSettingsModal() {
+      document.getElementById('apiKeyInput').value = sGet(KEYS.API_KEY, '');
+      document.getElementById('oauthClientIdInput').value = sGet(KEYS.OAUTH, DEFAULT_OAUTH_CLIENT_ID);
+      applyQualityUI();
+      updateAuthUI();
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+    const closeSettingsModal = () => document.getElementById('settingsModal').classList.add('hidden');
+    function saveApiKey() {
+      const k = document.getElementById('apiKeyInput').value.trim();
+      const o = document.getElementById('oauthClientIdInput').value.trim();
+      if (k) sSet(KEYS.API_KEY, k);
+      if (o) { sSet(KEYS.OAUTH, o); state.tokenClient = null; }
+      toast('Chaves salvas!');
+      closeSettingsModal();
+    }
+
+    document.getElementById('searchInput').addEventListener('input', e => document.getElementById('clearSearchBtn').classList.toggle('hidden', !e.target.value));
+    window.addEventListener('scroll', () => {
+      if ((state.tab === 'home' || state.tab === 'music' || state.tab === 'subs') && !state.loadingMore) {
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 420) {
+          const canPers = (state.currentQuery === '__HOME_SMART__' || state.tab === 'subs') && state.token && state.subCursor < state.subsChannels.length;
+          if (canPers || state.nextPageToken) loadMoreVideos();
+        }
+      }
+    }, { passive: true });
+    function ensurePageScrollable() {
+      const pl = document.getElementById('playerOverlay');
+      if (!pl || pl.classList.contains('hidden')) {
+        document.body.style.overflow = '';
+        document.documentElement.style.overflow = '';
+        document.body.style.position = '';
+        document.body.style.height = '';
+      }
+    }
+    window.addEventListener('pageshow', ensurePageScrollable);
+    document.addEventListener('visibilitychange', () => {
+      ensurePageScrollable();
+      const exp = Number(sGet(KEYS.TOKEN_EXP, '0'));
+      if (document.visibilityState === 'visible' && state.user && (!state.token || Date.now() >= exp - 300000)) silentRefresh();
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      restoreSession();
+      applyQualityUI();
+      switchTab('home');
+    });
+  </script>
+
+  <script>
+    // Integração nativa Android (PiP, Share e botão Voltar)
+    window.handleNativeBack = function () {
+      const fs = document.getElementById('videoStageWrapper');
+      if (fs && fs.classList.contains('css-fullscreen')) { toggleFullscreenPlayer(); return true; }
+      const opts = document.getElementById('playerOptionsSheet');
+      if (opts && !opts.classList.contains('hidden')) { closePlayerOptions(); return true; }
+      const qa = document.getElementById('quickActionSheet');
+      if (qa && !qa.classList.contains('hidden')) { closeQuickActionSheet(); return true; }
+      const settings = document.getElementById('settingsModal');
+      if (settings && !settings.classList.contains('hidden')) { closeSettingsModal(); return true; }
+      const allSubs = document.getElementById('allSubsModal');
+      if (allSubs && !allSubs.classList.contains('hidden')) { closeAllSubsModal(); return true; }
+      const pl = document.getElementById('playerOverlay');
+      if (pl && !pl.classList.contains('hidden')) { minimizePlayer(); return true; }
+      const pv = document.getElementById('playlistView');
+      if (pv && !pv.classList.contains('hidden')) { closePlaylistView(); return true; }
+      return false;
+    };
+
+    const _origOpenPlayer = window.openPlayer;
+    if (typeof _origOpenPlayer === 'function') {
+      window.openPlayer = function(v) {
+        _origOpenPlayer(v);
+        try { window.AndroidBridge?.setPlayerOpen(true); } catch (e) {}
+      };
+    }
+    const _origClosePlayer = window.closePlayerCompletely;
+    if (typeof _origClosePlayer === 'function') {
+      window.closePlayerCompletely = function() {
+        _origClosePlayer();
+        try { window.AndroidBridge?.setPlayerOpen(false); } catch (e) {}
+      };
+    }
+    const _origShareVideo = window.shareVideo;
+    if (typeof _origShareVideo === 'function') {
+      window.shareVideo = function(v) {
+        if (v && window.AndroidBridge?.shareText) {
+          window.AndroidBridge.shareText(v.title || 'DomaTube', 'https://youtu.be/' + encodeURIComponent(v.id));
+          return;
+        }
+        return _origShareVideo(v);
+      };
+    }
+  </script>
+
+  <script>
+    // ==================== RECURSOS NATIVOS EXTRAS ====================
+    function haptic(ms = 12) {
+      try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
+    }
+
+    // Anterior na fila
+    function playPrevInQueue() {
+      haptic(10);
+      const list = state.videos;
+      if (!list.length || !state.currentVideo) return;
+      const i = list.findIndex(v => v.id === state.currentVideo.id);
+      const prev = i > 0 ? list[i - 1] : list[list.length - 1];
+      if (prev && prev.id !== state.currentVideo.id) openPlayer(prev);
+      else try { state.ytPlayer?.seekTo?.(0, true); } catch (e) {}
+    }
+
+    // Modo Repetir (Loop)
+
+    function toggleFsFill() {
+      const w = document.getElementById('videoStageWrapper');
+      const btn = document.getElementById('fsFillBtn');
+      if (!w) return;
+      const fill = w.classList.toggle('fs-fill-mode');
+      if (btn) {
+        btn.textContent = fill ? 'Preenchido' : 'Ajustar';
+        btn.classList.toggle('bg-[#22c55e]', fill);
+        btn.classList.toggle('text-[#0f0f0f]', fill);
+        btn.classList.toggle('text-white', !fill);
+      }
+      toast(fill ? 'Tela cheia ponta a ponta' : 'Vídeo inteiro sem cortes');
+    }
+    function toggleFsControls() {
+      const w = document.getElementById('videoStageWrapper');
+      const btn = document.getElementById('fsToggleCtrlBtn');
+      if (!w) return;
+      const hidden = w.classList.toggle('fs-ctrl-hidden');
+      if (btn) btn.textContent = hidden ? 'Controles' : 'Ocultar';
+    }
+
+    function toggleRepeatMode() {
+      haptic(12);
+      state.repeatOne = !state.repeatOne;
+      const ic = document.getElementById('repeatIcon');
+      const tx = document.getElementById('repeatText');
+      if (ic) ic.classList.toggle('text-[#22c55e]', state.repeatOne);
+      if (ic) ic.classList.toggle('text-white', !state.repeatOne);
+      if (tx) tx.classList.toggle('text-[#22c55e]', state.repeatOne);
+      if (tx) tx.textContent = state.repeatOne ? 'Repetindo' : 'Repetir';
+      toast(state.repeatOne ? 'Repetição ativada' : 'Repetição desativada');
+    }
+
+    // Temporizador de Sono (Sleep Timer)
+    function openSleepTimerSheet() {
+      updateSleepStatusText();
+      document.getElementById('sleepTimerSheet').classList.remove('hidden');
+    }
+    function closeSleepTimerSheet() {
+      document.getElementById('sleepTimerSheet').classList.add('hidden');
+    }
+    function updateSleepStatusText() {
+      const lbl = document.getElementById('sleepText');
+      const ic = document.getElementById('sleepIcon');
+      const st = document.getElementById('sleepSheetStatus');
+      if (!state.sleepEndsAt || state.sleepEndsAt <= Date.now()) {
+        if (lbl) { lbl.textContent = 'Sono'; lbl.classList.remove('text-[#22c55e]'); }
+        if (ic) { ic.classList.remove('text-[#22c55e]'); ic.classList.add('text-white'); }
+        if (st) st.textContent = 'Pausa o vídeo automaticamente após o tempo escolhido.';
+        return;
+      }
+      const remSec = Math.max(0, Math.ceil((state.sleepEndsAt - Date.now()) / 1000));
+      const m = Math.floor(remSec / 60), s = remSec % 60;
+      const txt = `${m}:${String(s).padStart(2, '0')}`;
+      if (lbl) { lbl.textContent = txt; lbl.classList.add('text-[#22c55e]'); }
+      if (ic) { ic.classList.add('text-[#22c55e]'); ic.classList.remove('text-white'); }
+      if (st) st.textContent = `O vídeo vai pausar sozinho em ${txt}.`;
+    }
+    function setSleepTimer(minutes) {
+      haptic(15);
+      clearInterval(state.sleepInterval);
+      state.sleepInterval = null;
+      if (!minutes) {
+        state.sleepEndsAt = 0;
+        updateSleepStatusText();
+        closeSleepTimerSheet();
+        toast('Temporizador de sono desligado');
+        return;
+      }
+      state.sleepEndsAt = Date.now() + minutes * 60000;
+      updateSleepStatusText();
+      closeSleepTimerSheet();
+      toast(`Temporizador: pausa em ${minutes} min`);
+      state.sleepInterval = setInterval(() => {
+        if (Date.now() >= state.sleepEndsAt) {
+          clearInterval(state.sleepInterval);
+          state.sleepInterval = null;
+          state.sleepEndsAt = 0;
+          try { state.ytPlayer?.pauseVideo?.(); } catch (e) {}
+          setPlayIcon(false);
+          updateSleepStatusText();
+          toast('Temporizador de sono: vídeo pausado');
+        } else {
+          updateSleepStatusText();
+        }
+      }, 1000);
+    }
+
+    // Histórico de pesquisas
+    const SEARCH_HIST_KEY = 'dt_search_history_v1';
+    function getSearchHistory() {
+      try { return JSON.parse(sGet(SEARCH_HIST_KEY, '[]')); } catch (e) { return []; }
+    }
+    function addSearchHistory(q) {
+      const clean = (q || '').trim();
+      if (!clean) return;
+      const list = getSearchHistory().filter(x => x.toLowerCase() !== clean.toLowerCase());
+      list.unshift(clean);
+      sSet(SEARCH_HIST_KEY, JSON.stringify(list.slice(0, 10)));
+      renderSearchHistory();
+    }
+    function clearSearchHistory() {
+      sDel(SEARCH_HIST_KEY);
+      renderSearchHistory();
+      toast('Histórico de pesquisas limpo');
+    }
+    function applySearchHistory(q) {
+      const inp = document.getElementById('searchInput');
+      if (!inp) return;
+      inp.value = q;
+      document.getElementById('clearSearchBtn')?.classList.remove('hidden');
+      handleSearch({ preventDefault: () => {} });
+    }
+    function renderSearchHistory() {
+      const wrap = document.getElementById('searchHistoryWrap');
+      if (!wrap) return;
+      const list = getSearchHistory();
+      if (!list.length) { wrap.classList.add('hidden'); wrap.innerHTML = ''; return; }
+      wrap.classList.remove('hidden');
+      wrap.innerHTML = list.map(q =>
+        `<button type="button" onclick="applySearchHistory('${q.replace(/'/g, "\\'")}')" class="shrink-0 px-2.5 py-1 rounded-full bg-white/10 text-[11px] text-neutral-200 active:bg-white/20">${esc(q)}</button>`
+      ).join('') + `<button type="button" onclick="clearSearchHistory()" class="shrink-0 px-2 py-1 text-[11px] text-neutral-400 underline">Limpar</button>`;
+    }
+
+    // Busca por voz (Web Speech API)
+    function startVoiceSearch() {
+      const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!Rec) { toast('Busca por voz não disponível neste navegador'); return; }
+      haptic(15);
+      const btn = document.getElementById('voiceSearchBtn');
+      const rec = new Rec();
+      rec.lang = 'pt-BR';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      if (btn) btn.classList.add('text-[#22c55e]');
+      toast('Fale o que deseja pesquisar...');
+      rec.onresult = (e) => {
+        const text = e.results?.[0]?.[0]?.transcript || '';
+        if (text) {
+          document.getElementById('searchInput').value = text;
+          document.getElementById('clearSearchBtn')?.classList.remove('hidden');
+          handleSearch({ preventDefault: () => {} });
+        }
+      };
+      rec.onerror = () => toast('Não foi possível reconhecer sua voz');
+      rec.onend = () => { if (btn) btn.classList.remove('text-[#22c55e]'); };
+      try { rec.start(); } catch (e) {}
+    }
+
+    // Retomar vídeo de onde parou
+    const RESUME_KEY = 'dt_resume_pos_v1';
+    function getResumeMap() {
+      try { return JSON.parse(sGet(RESUME_KEY, '{}')); } catch (e) { return {}; }
+    }
+    function saveResumePos(id, sec, dur) {
+      if (!id || dur < 30) return;
+      const map = getResumeMap();
+      if (sec >= dur - 8) delete map[id];
+      else map[id] = sec;
+      const keys = Object.keys(map);
+      if (keys.length > 40) delete map[keys[0]];
+      sSet(RESUME_KEY, JSON.stringify(map));
+    }
+    function checkAndResume(id) {
+      const sec = Number(getResumeMap()[id] || 0);
+      if (sec > 8) {
+        setTimeout(() => {
+          try {
+            if (state.currentVideo?.id === id && state.ytPlayer?.seekTo) {
+              state.ytPlayer.seekTo(sec, true);
+              toast(`Retomando em ${fmtSec(sec)}`);
+            }
+          } catch (e) {}
+        }, 1200);
+      }
+    }
+
+    // Media Session API (controles na barra de notificação / tela de bloqueio)
+    function updateMediaSession(v) {
+      if (!('mediaSession' in navigator) || !v) return;
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: v.title || 'DomaTube',
+          artist: v.channel || 'DomaTube',
+          album: 'DomaTube',
+          artwork: v.thumbnail ? [{ src: v.thumbnail, sizes: '480x360', type: 'image/jpeg' }] : []
+        });
+        navigator.mediaSession.setActionHandler('play', () => { try { state.ytPlayer?.playVideo?.(); setPlayIcon(true); } catch (e) {} });
+        navigator.mediaSession.setActionHandler('pause', () => { try { state.ytPlayer?.pauseVideo?.(); setPlayIcon(false); } catch (e) {} });
+        navigator.mediaSession.setActionHandler('seekbackward', () => seekRelative(-10));
+        navigator.mediaSession.setActionHandler('seekforward', () => seekRelative(10));
+        navigator.mediaSession.setActionHandler('previoustrack', () => playPrevInQueue());
+        navigator.mediaSession.setActionHandler('nexttrack', () => playNextInQueue());
+      } catch (e) {}
+    }
+
+    // Gestos em Tela Cheia: duplo toque (-10s/+10s) e arrastar brilho (esq) / volume (dir)
+    (function setupFullscreenGestures() {
+      let pillTimer = null;
+      function showFsPill(txt) {
+        const p = document.getElementById('fsFeedbackPill');
+        if (!p) return;
+        p.textContent = txt;
+        p.classList.remove('hidden');
+        clearTimeout(pillTimer);
+        pillTimer = setTimeout(() => p.classList.add('hidden'), 850);
+      }
+      function bindSide(elId, side) {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        let lastTap = 0, startY = 0, startVal = 0, dragging = false;
+        el.addEventListener('touchstart', (e) => {
+          const y = e.touches[0].clientY;
+          startY = y; dragging = false;
+          startVal = side === 'left' ? state.fsBrightness : state.fsVolume;
+        }, { passive: true });
+        el.addEventListener('touchmove', (e) => {
+          const dy = startY - e.touches[0].clientY;
+          if (Math.abs(dy) > 12) dragging = true;
+          if (!dragging) return;
+          if (side === 'left') {
+            const next = Math.max(0.25, Math.min(1, startVal + dy / 220));
+            state.fsBrightness = next;
+            const ov = document.getElementById('fsBrightnessOverlay');
+            if (ov) ov.style.opacity = String((1 - next) * 0.85);
+            showFsPill(`Brilho ${Math.round(next * 100)}%`);
+          } else {
+            const next = Math.max(0, Math.min(100, Math.round(startVal + dy / 2.2)));
+            state.fsVolume = next;
+            try { state.ytPlayer?.setVolume?.(next); if (next > 0) state.ytPlayer?.unMute?.(); } catch (e) {}
+            showFsPill(`Volume ${next}%`);
+          }
+        }, { passive: true });
+        el.addEventListener('touchend', () => {
+          if (dragging) return;
+          const now = Date.now();
+          if (now - lastTap < 300) {
+            clearTimeout(el._singleTapTimer);
+            haptic(12);
+            seekRelative(side === 'left' ? -10 : 10);
+            showFsPill(side === 'left' ? '« 10s' : '10s »');
+            lastTap = 0;
+          } else {
+            lastTap = now;
+            el._singleTapTimer = setTimeout(() => {
+              if (typeof toggleFsControls === 'function') toggleFsControls();
+            }, 310);
+          }
+        }, { passive: true });
+      }
+      bindSide('fsLeftGesture', 'left');
+      bindSide('fsRightGesture', 'right');
+    })();
+
+    // Fecha Sleep Timer no botão Voltar
+    const _prevHandleBack = window.handleNativeBack;
+    window.handleNativeBack = function () {
+      const sl = document.getElementById('sleepTimerSheet');
+      if (sl && !sl.classList.contains('hidden')) { closeSleepTimerSheet(); return true; }
+      return typeof _prevHandleBack === 'function' ? _prevHandleBack() : false;
+    };
+  </script>
+
+</body>
+
+</html>
